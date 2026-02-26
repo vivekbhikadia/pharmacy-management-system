@@ -45,6 +45,7 @@ class PatientBase(BaseModel):
     doctor: Optional[str] = None
     prescription_date: Optional[str] = None
     reminder_time: str = "08:00"
+    reminder_paused: bool = False
     medicines: List[Medicine] = []
 
 class PatientCreate(PatientBase):
