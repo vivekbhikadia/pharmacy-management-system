@@ -437,9 +437,14 @@ async def upload_stock_file(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
 
 @api_router.get("/stock", response_model=List[StockItem])
-async def get_stock():
-    """Get all stock items"""
-    stock = await db.stock.find({}, {"_id": 0}).to_list(1000)
+async def get_stock(search: Optional[str] = None):
+    """Get all stock items with optional search by product name"""
+    query = {}
+    if search:
+        # Case-insensitive partial match search
+        query["product_name"] = {"$regex": search, "$options": "i"}
+    
+    stock = await db.stock.find(query, {"_id": 0}).to_list(1000)
     return stock
 
 @api_router.post("/stock", response_model=StockItem)
@@ -451,10 +456,11 @@ async def add_stock_item(item: StockItemCreate):
 
 @api_router.put("/stock/{item_id}")
 async def update_stock_item(item_id: str, item: StockItemCreate):
-    """Update stock item quantity"""
+    """Update stock item"""
+    update_data = item.model_dump()
     result = await db.stock.update_one(
         {"id": item_id},
-        {"$set": {"medicine_name": item.medicine_name, "quantity": item.quantity}}
+        {"$set": update_data}
     )
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Stock item not found")
