@@ -116,7 +116,7 @@ export default function Sidebar() {
                 {item.badge && getBadgeValue(item.badge) > 0 && (
                   <Badge 
                     variant="secondary" 
-                    className="bg-amber-500 text-white text-[10px] px-2 py-0.5 font-bold"
+                    className={`text-[10px] px-2 py-0.5 font-bold ${getBadgeColor(item.badge)}`}
                   >
                     {getBadgeValue(item.badge)}
                   </Badge>
