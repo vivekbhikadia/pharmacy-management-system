@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageCircle, Trash2, Eye, Pill, User } from "lucide-react";
+import { MessageCircle, Trash2, Eye, Pill, User, AlertTriangle, Package } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -25,25 +25,46 @@ import WhatsAppPreviewModal from "../components/WhatsAppPreviewModal";
 
 export default function AllPatients() {
   const [patients, setPatients] = useState([]);
+  const [stockAvailability, setStockAvailability] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showWAModal, setShowWAModal] = useState(false);
   const [deletePatientId, setDeletePatientId] = useState(null);
 
   useEffect(() => {
-    fetchPatients();
+    fetchData();
   }, []);
 
-  const fetchPatients = async () => {
+  const fetchData = async () => {
     try {
-      const response = await api.get("/patients");
-      setPatients(response.data);
+      const [patientsRes, availRes] = await Promise.all([
+        api.get("/patients"),
+        api.get("/stock/check-availability"),
+      ]);
+      setPatients(patientsRes.data);
+      setStockAvailability(availRes.data);
     } catch (error) {
-      console.error("Failed to fetch patients:", error);
+      console.error("Failed to fetch data:", error);
       toast.error("Failed to load patients");
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchPatients = fetchData;
+
+  const getStockStatus = (patientId, medicineName) => {
+    const item = stockAvailability.find(
+      (a) => a.patient_id === patientId && a.medicine_name === medicineName
+    );
+    return item ? item.status : null;
+  };
+
+  const getStockQty = (patientId, medicineName) => {
+    const item = stockAvailability.find(
+      (a) => a.patient_id === patientId && a.medicine_name === medicineName
+    );
+    return item ? item.stock_quantity : null;
   };
 
   const handleSendWA = (patient) => {
