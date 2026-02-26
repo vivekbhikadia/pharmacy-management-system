@@ -433,6 +433,7 @@ class MedRemindAPITester:
             ("Get Patient by ID", self.test_get_patient_by_id),
             ("Update Patient", self.test_update_patient),
             ("Decrement Medicine Days", self.test_decrement_medicine_days),
+            ("Stock Management", self.test_stock_management),  # New stock tests
             ("Reminder History", self.test_reminder_history),
             ("Settings", self.test_settings),
             ("Delete Patient", self.test_delete_patient),
