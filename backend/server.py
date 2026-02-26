@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+from io import BytesIO
+import openpyxl
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -95,6 +97,26 @@ class DashboardStats(BaseModel):
     wa_sent_today: int
     low_medicine_count: int
     expired_count: int
+
+# Stock Models
+class StockItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    medicine_name: str
+    quantity: int
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class StockItemCreate(BaseModel):
+    medicine_name: str
+    quantity: int
+
+class OrderItem(BaseModel):
+    medicine_name: str
+    patient_name: str
+    patient_phone: str
+    required_quantity: int
+    current_stock: int
+    status: str  # "out_of_stock" or "low_stock"
 
 # ==================== ROUTES ====================
 
