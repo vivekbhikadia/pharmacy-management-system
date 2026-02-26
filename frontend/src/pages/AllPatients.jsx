@@ -254,8 +254,6 @@ export default function AllPatients() {
                       </div>
                     );
                   })}
-                    </div>
-                  ))}
                 </div>
               </CardContent>
 
