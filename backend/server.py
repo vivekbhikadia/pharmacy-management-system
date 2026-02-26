@@ -361,7 +361,6 @@ async def check_medicine_availability():
     for patient in patients:
         for med in patient.get("medicines", []):
             med_name = med.get("name", "")
-            med_normalized = normalize_medicine_name(med_name)
             
             # Find matching stock item
             matched_stock = None
@@ -402,12 +401,10 @@ async def get_order_list():
     stock_dict = {normalize_medicine_name(s["medicine_name"]): s for s in stock_items}
     
     order_list = []
-    seen_medicines = set()  # Track unique medicines to avoid duplicates
     
     for patient in patients:
         for med in patient.get("medicines", []):
             med_name = med.get("name", "")
-            med_normalized = normalize_medicine_name(med_name)
             
             # Find matching stock item
             matched_stock = None
