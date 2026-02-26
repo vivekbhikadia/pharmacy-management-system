@@ -69,6 +69,13 @@ export default function AllPatients() {
     return item ? item.stock_quantity : null;
   };
 
+  const getRequiredQty = (patientId, medicineName) => {
+    const item = stockAvailability.find(
+      (a) => a.patient_id === patientId && a.medicine_name === medicineName
+    );
+    return item ? item.required_quantity : null;
+  };
+
   const handleSendWA = (patient) => {
     setSelectedPatient(patient);
     setShowWAModal(true);
