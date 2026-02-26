@@ -9,10 +9,12 @@ import {
   ShoppingCart,
   FileSpreadsheet,
   RefreshCw,
+  Search,
 } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
+import { Input } from "../components/ui/input";
 import {
   Table,
   TableBody,
@@ -37,16 +39,33 @@ import api from "../lib/api";
 
 export default function Stock() {
   const [stock, setStock] = useState([]);
+  const [filteredStock, setFilteredStock] = useState([]);
   const [orderList, setOrderList] = useState([]);
   const [availability, setAvailability] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [activeTab, setActiveTab] = useState("stock");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    // Filter stock when search query changes
+    if (searchQuery.trim() === "") {
+      setFilteredStock(stock);
+    } else {
+      const query = searchQuery.toLowerCase();
+      setFilteredStock(
+        stock.filter((item) =>
+          item.product_name?.toLowerCase().includes(query) ||
+          item.batch?.toLowerCase().includes(query)
+        )
+      );
+    }
+  }, [searchQuery, stock]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -57,6 +76,7 @@ export default function Stock() {
         api.get("/stock/check-availability"),
       ]);
       setStock(stockRes.data);
+      setFilteredStock(stockRes.data);
       setOrderList(orderRes.data);
       setAvailability(availRes.data);
     } catch (error) {
@@ -150,8 +170,9 @@ export default function Stock() {
     }
   };
 
-  const getQuantityClass = (qty) => {
+  const getQuantityClass = (qty, required = null) => {
     if (qty <= 0) return "text-red-600 font-bold";
+    if (required && qty < required) return "text-amber-600 font-bold";
     if (qty <= 10) return "text-amber-600 font-bold";
     return "text-emerald-600 font-bold";
   };
@@ -169,7 +190,7 @@ export default function Stock() {
       {/* Header Card */}
       <Card>
         <CardContent className="p-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
                 <Package className="w-6 h-6 text-emerald-600" />
@@ -184,7 +205,7 @@ export default function Stock() {
               </div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <Button
                 variant="outline"
                 onClick={fetchData}
@@ -237,7 +258,7 @@ export default function Stock() {
                   Excel File Format
                 </p>
                 <p className="text-sm text-slate-500">
-                  Upload .xlsx file with columns: <strong>Medicine Name</strong> (Column A), <strong>Quantity</strong> (Column B). First row should be headers.
+                  Upload .xlsx file with columns: <strong>Product Name</strong>, <strong>Product Pack</strong>, <strong>MRP</strong>, <strong>Batch</strong>, <strong>Expiry</strong>, <strong>Qty</strong>, <strong>Rate</strong>, <strong>Amount</strong>
                 </p>
               </div>
             </div>
@@ -246,7 +267,7 @@ export default function Stock() {
       </Card>
 
       {/* Stats Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-slate-100">
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
@@ -321,6 +342,26 @@ export default function Stock() {
         <TabsContent value="stock">
           <Card>
             <CardContent className="p-0">
+              {/* Search Bar */}
+              <div className="p-4 border-b border-slate-100">
+                <div className="relative max-w-md">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    type="text"
+                    placeholder="Search medicines by name or batch..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                    data-testid="stock-search-input"
+                  />
+                </div>
+                {searchQuery && (
+                  <p className="text-sm text-slate-500 mt-2">
+                    Showing {filteredStock.length} of {stock.length} items
+                  </p>
+                )}
+              </div>
+
               {stock.length === 0 ? (
                 <div className="p-12 text-center">
                   <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
@@ -331,55 +372,103 @@ export default function Stock() {
                     Upload your Excel stock file to get started
                   </p>
                 </div>
+              ) : filteredStock.length === 0 ? (
+                <div className="p-12 text-center">
+                  <Search className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-slate-700 mb-2">
+                    No Results Found
+                  </h3>
+                  <p className="text-slate-500">
+                    No medicines match "{searchQuery}"
+                  </p>
+                </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-slate-50/50">
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase">
-                        Medicine Name
-                      </TableHead>
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                        Quantity
-                      </TableHead>
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                        Status
-                      </TableHead>
-                      <TableHead className="w-16"></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {stock.map((item) => (
-                      <TableRow key={item.id} className="hover:bg-slate-50" data-testid={`stock-row-${item.id}`}>
-                        <TableCell className="font-medium text-slate-800">
-                          {item.medicine_name}
-                        </TableCell>
-                        <TableCell className={`text-center ${getQuantityClass(item.quantity)}`}>
-                          {item.quantity}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {item.quantity <= 0 ? (
-                            <Badge className="bg-red-100 text-red-700">Out of Stock</Badge>
-                          ) : item.quantity <= 10 ? (
-                            <Badge className="bg-amber-100 text-amber-700">Low Stock</Badge>
-                          ) : (
-                            <Badge className="bg-emerald-100 text-emerald-700">In Stock</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteItem(item.id)}
-                            className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                            data-testid={`delete-stock-${item.id}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </TableCell>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-slate-50/50">
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase min-w-[200px]">
+                          Product Name
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                          Pack
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-right">
+                          MRP
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                          Batch
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                          Expiry
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                          Qty
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-right">
+                          Rate
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-right">
+                          Amount
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                          Status
+                        </TableHead>
+                        <TableHead className="w-12"></TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredStock.map((item) => (
+                        <TableRow key={item.id} className="hover:bg-slate-50" data-testid={`stock-row-${item.id}`}>
+                          <TableCell className="font-medium text-slate-800">
+                            {item.product_name}
+                          </TableCell>
+                          <TableCell className="text-slate-600 text-sm">
+                            {item.product_pack || "-"}
+                          </TableCell>
+                          <TableCell className="text-right text-slate-700">
+                            {item.mrp ? `₹${item.mrp.toFixed(2)}` : "-"}
+                          </TableCell>
+                          <TableCell className="text-slate-600 text-sm font-mono">
+                            {item.batch || "-"}
+                          </TableCell>
+                          <TableCell className="text-slate-600 text-sm">
+                            {item.expiry || "-"}
+                          </TableCell>
+                          <TableCell className={`text-center ${getQuantityClass(item.qty)}`}>
+                            {item.qty}
+                          </TableCell>
+                          <TableCell className="text-right text-slate-700">
+                            {item.rate ? `₹${item.rate.toFixed(2)}` : "-"}
+                          </TableCell>
+                          <TableCell className="text-right text-slate-700">
+                            {item.amount ? `₹${item.amount.toFixed(2)}` : "-"}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {item.qty <= 0 ? (
+                              <Badge className="bg-red-100 text-red-700">Out of Stock</Badge>
+                            ) : item.qty <= 10 ? (
+                              <Badge className="bg-amber-100 text-amber-700">Low Stock</Badge>
+                            ) : (
+                              <Badge className="bg-emerald-100 text-emerald-700">In Stock</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDeleteItem(item.id)}
+                              className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                              data-testid={`delete-stock-${item.id}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -400,42 +489,54 @@ export default function Stock() {
                   </p>
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-slate-50/50">
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase">
-                        Patient Name
-                      </TableHead>
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase">
-                        Medicine
-                      </TableHead>
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                        Stock Qty
-                      </TableHead>
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                        Status
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {availability.map((item, idx) => (
-                      <TableRow key={idx} className="hover:bg-slate-50" data-testid={`availability-row-${idx}`}>
-                        <TableCell className="font-medium text-slate-800">
-                          {item.patient_name}
-                        </TableCell>
-                        <TableCell className="text-slate-600">
-                          {item.medicine_name}
-                        </TableCell>
-                        <TableCell className={`text-center ${getQuantityClass(item.stock_quantity)}`}>
-                          {item.stock_quantity}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {getStatusBadge(item.status)}
-                        </TableCell>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-slate-50/50">
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                          Patient Name
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                          Medicine
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                          Required Qty
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                          Stock Qty
+                        </TableHead>
+                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                          Status
+                        </TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {availability.map((item, idx) => (
+                        <TableRow 
+                          key={idx} 
+                          className={`hover:bg-slate-50 ${item.status === "out_of_stock" || item.status === "low_stock" ? "bg-red-50/30" : ""}`} 
+                          data-testid={`availability-row-${idx}`}
+                        >
+                          <TableCell className="font-medium text-slate-800">
+                            {item.patient_name}
+                          </TableCell>
+                          <TableCell className="text-slate-600">
+                            {item.medicine_name}
+                          </TableCell>
+                          <TableCell className="text-center font-medium text-slate-700">
+                            {item.required_quantity}
+                          </TableCell>
+                          <TableCell className={`text-center ${getQuantityClass(item.stock_quantity, item.required_quantity)}`}>
+                            {item.stock_quantity}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {getStatusBadge(item.status)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -452,7 +553,7 @@ export default function Stock() {
                     No Orders Needed
                   </h3>
                   <p className="text-slate-500">
-                    All patient medicines are in stock!
+                    All patient medicines are sufficiently stocked!
                   </p>
                 </div>
               ) : (
@@ -461,71 +562,79 @@ export default function Stock() {
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="w-5 h-5 text-red-600" />
                       <p className="text-sm font-semibold text-red-700">
-                        {orderList.length} medicines need to be ordered
+                        {orderList.length} medicines need to be ordered (stock qty &lt; required qty)
                       </p>
                     </div>
                   </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-slate-50/50">
-                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
-                          Medicine
-                        </TableHead>
-                        <TableHead className="text-xs font-bold text-slate-500 uppercase">
-                          Required By
-                        </TableHead>
-                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                          Current Stock
-                        </TableHead>
-                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                          Required Qty
-                        </TableHead>
-                        <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
-                          Status
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {orderList.map((item, idx) => (
-                        <TableRow
-                          key={idx}
-                          className={`hover:bg-slate-50 ${
-                            item.status === "out_of_stock" ? "bg-red-50/50" : ""
-                          }`}
-                          data-testid={`order-row-${idx}`}
-                        >
-                          <TableCell className="font-semibold text-slate-800">
-                            {item.medicine_name}
-                          </TableCell>
-                          <TableCell>
-                            <div>
-                              <p className="text-slate-700">{item.patient_name}</p>
-                              <p className="text-xs text-slate-400">{item.patient_phone}</p>
-                            </div>
-                          </TableCell>
-                          <TableCell className={`text-center ${getQuantityClass(item.current_stock)}`}>
-                            {item.current_stock}
-                          </TableCell>
-                          <TableCell className="text-center font-medium text-slate-700">
-                            {item.required_quantity}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {item.status === "out_of_stock" ? (
-                              <Badge className="bg-red-100 text-red-700 border-red-200">
-                                <XCircle className="w-3 h-3 mr-1" />
-                                Out of Stock
-                              </Badge>
-                            ) : (
-                              <Badge className="bg-amber-100 text-amber-700 border-amber-200">
-                                <AlertTriangle className="w-3 h-3 mr-1" />
-                                Low Stock
-                              </Badge>
-                            )}
-                          </TableCell>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-slate-50/50">
+                          <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                            Medicine
+                          </TableHead>
+                          <TableHead className="text-xs font-bold text-slate-500 uppercase">
+                            Required By
+                          </TableHead>
+                          <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                            Current Stock
+                          </TableHead>
+                          <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                            Required Qty
+                          </TableHead>
+                          <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                            Shortage
+                          </TableHead>
+                          <TableHead className="text-xs font-bold text-slate-500 uppercase text-center">
+                            Status
+                          </TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {orderList.map((item, idx) => (
+                          <TableRow
+                            key={idx}
+                            className={`hover:bg-slate-50 ${
+                              item.status === "out_of_stock" ? "bg-red-50/50" : ""
+                            }`}
+                            data-testid={`order-row-${idx}`}
+                          >
+                            <TableCell className="font-semibold text-slate-800">
+                              {item.medicine_name}
+                            </TableCell>
+                            <TableCell>
+                              <div>
+                                <p className="text-slate-700">{item.patient_name}</p>
+                                <p className="text-xs text-slate-400">{item.patient_phone}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell className={`text-center ${getQuantityClass(item.current_stock)}`}>
+                              {item.current_stock}
+                            </TableCell>
+                            <TableCell className="text-center font-medium text-slate-700">
+                              {item.required_quantity}
+                            </TableCell>
+                            <TableCell className="text-center font-bold text-red-600">
+                              {item.shortage}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {item.status === "out_of_stock" ? (
+                                <Badge className="bg-red-100 text-red-700 border-red-200">
+                                  <XCircle className="w-3 h-3 mr-1" />
+                                  Out of Stock
+                                </Badge>
+                              ) : (
+                                <Badge className="bg-amber-100 text-amber-700 border-amber-200">
+                                  <AlertTriangle className="w-3 h-3 mr-1" />
+                                  Low Stock
+                                </Badge>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </>
               )}
             </CardContent>
