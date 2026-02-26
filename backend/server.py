@@ -482,18 +482,28 @@ async def clear_stock():
 
 @api_router.get("/stock/check-availability")
 async def check_medicine_availability():
-    """Check availability of all patient medicines against stock"""
+    """Check availability of all patient medicines against stock.
+    Logic: If stock qty < required qty (dose × days), mark as low_stock or out_of_stock
+    """
     patients = await db.patients.find({}, {"_id": 0}).to_list(1000)
     stock_items = await db.stock.find({}, {"_id": 0}).to_list(1000)
     
-    # Create stock lookup dict
-    stock_dict = {normalize_medicine_name(s["medicine_name"]): s for s in stock_items}
+    # Create stock lookup dict using normalized names
+    stock_dict = {normalize_medicine_name(s["product_name"]): s for s in stock_items}
     
     availability = []
     
     for patient in patients:
         for med in patient.get("medicines", []):
             med_name = med.get("name", "")
+            dose_str = med.get("dose", "1")
+            days = med.get("days", 0)
+            
+            # Calculate required quantity = dose (extract number) × days
+            dose_num = extract_quantity(dose_str)
+            if dose_num == 0:
+                dose_num = 1  # Default to 1 if can't parse dose
+            required_qty = dose_num * days
             
             # Find matching stock item
             matched_stock = None
@@ -503,22 +513,23 @@ async def check_medicine_availability():
                     break
             
             if matched_stock:
-                qty = matched_stock.get("quantity", 0)
-                if qty <= 0:
+                stock_qty = matched_stock.get("qty", 0)
+                if stock_qty <= 0:
                     status = "out_of_stock"
-                elif qty <= 10:
+                elif stock_qty < required_qty:
                     status = "low_stock"
                 else:
                     status = "in_stock"
             else:
                 status = "not_found"
-                qty = 0
+                stock_qty = 0
             
             availability.append({
                 "patient_id": patient.get("id"),
                 "patient_name": patient.get("name"),
                 "medicine_name": med_name,
-                "stock_quantity": qty,
+                "stock_quantity": stock_qty,
+                "required_quantity": required_qty,
                 "status": status
             })
     
@@ -526,18 +537,28 @@ async def check_medicine_availability():
 
 @api_router.get("/stock/order-list", response_model=List[OrderItem])
 async def get_order_list():
-    """Get list of medicines that need to be ordered (out of stock or low stock)"""
+    """Get list of medicines that need to be ordered.
+    Criteria: stock qty < required qty (dose × days) OR not in stock file
+    """
     patients = await db.patients.find({}, {"_id": 0}).to_list(1000)
     stock_items = await db.stock.find({}, {"_id": 0}).to_list(1000)
     
     # Create stock lookup dict
-    stock_dict = {normalize_medicine_name(s["medicine_name"]): s for s in stock_items}
+    stock_dict = {normalize_medicine_name(s["product_name"]): s for s in stock_items}
     
     order_list = []
     
     for patient in patients:
         for med in patient.get("medicines", []):
             med_name = med.get("name", "")
+            dose_str = med.get("dose", "1")
+            days = med.get("days", 0)
+            
+            # Calculate required quantity = dose × days
+            dose_num = extract_quantity(dose_str)
+            if dose_num == 0:
+                dose_num = 1
+            required_qty = dose_num * days
             
             # Find matching stock item
             matched_stock = None
@@ -546,16 +567,18 @@ async def get_order_list():
                     matched_stock = stock_item
                     break
             
-            current_stock = matched_stock.get("quantity", 0) if matched_stock else 0
+            current_stock = matched_stock.get("qty", 0) if matched_stock else 0
             
-            # Add to order list if out of stock, low stock, or not in stock file
-            if current_stock <= 10 or matched_stock is None:
+            # Add to order list if stock is insufficient for the required quantity
+            if current_stock < required_qty or matched_stock is None:
+                shortage = required_qty - current_stock
                 order_item = OrderItem(
                     medicine_name=med_name,
                     patient_name=patient.get("name", ""),
                     patient_phone=patient.get("phone", ""),
-                    required_quantity=med.get("days", 30),  # Estimate based on days
+                    required_quantity=required_qty,
                     current_stock=current_stock,
+                    shortage=shortage if shortage > 0 else required_qty,
                     status="out_of_stock" if current_stock == 0 or matched_stock is None else "low_stock"
                 )
                 order_list.append(order_item)
