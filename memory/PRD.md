@@ -56,12 +56,18 @@ Build MedRemind Pro - Patient Pill Reminder System for pharmacists/healthcare pr
 - [x] Custom message template with placeholders
 
 ## What's Been Implemented (Feb 26, 2026)
-- Complete full-stack application with all 7 pages
+- Complete full-stack application with all 8 pages
 - FastAPI backend with MongoDB CRUD operations
 - React frontend with professional healthcare UI
 - WhatsApp web URL integration
 - Mock OCR scanning functionality
 - Toast notifications with Sonner
+- **Stock Management feature (NEW)**:
+  - Excel file upload for stock (Medicine Name + Quantity)
+  - Medicine availability checking against patient prescriptions
+  - Order list generation for out-of-stock/low-stock medicines
+  - Stock status badges on patient cards (SHORT indicator)
+  - Red highlighting for out-of-stock medicines
 
 ## Prioritized Backlog
 
