@@ -353,7 +353,7 @@ class MedRemindAPITester:
                 },
                 "failed_tests": failed_tests,
                 "detailed_results": self.results
-            }, indent=2)
+            }, f, indent=2)
         print(f"\nDetailed results saved to: {results_file}")
         
         return self.tests_passed == self.tests_run
