@@ -541,7 +541,7 @@ async def get_order_list():
     Criteria: stock qty < required qty (dose × days) OR not in stock file
     """
     patients = await db.patients.find({}, {"_id": 0}).to_list(1000)
-    stock_items = await db.stock.find({}, {"_id": 0}).to_list(1000)
+    stock_items = await db.stock.find({}, {"_id": 0}).to_list(50000)  # Increased limit for large stock files
     
     # Create stock lookup dict
     stock_dict = {normalize_medicine_name(s["product_name"]): s for s in stock_items}
