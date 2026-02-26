@@ -273,6 +273,7 @@ export default function AllPatients() {
                   size="sm"
                   onClick={() => handleSendWA(patient)}
                   className="btn-whatsapp text-xs font-semibold flex-1"
+                  disabled={patient.reminder_paused}
                   data-testid={`send-wa-btn-${patient.id}`}
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
@@ -281,12 +282,12 @@ export default function AllPatients() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleSendWA(patient)}
+                  onClick={() => navigate(`/edit-patient/${patient.id}`)}
                   className="text-xs"
-                  data-testid={`view-btn-${patient.id}`}
+                  data-testid={`edit-btn-${patient.id}`}
                 >
-                  <Eye className="w-3.5 h-3.5" />
-                  View
+                  <Edit className="w-3.5 h-3.5" />
+                  Edit
                 </Button>
                 <Button
                   variant="outline"
