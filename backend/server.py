@@ -64,6 +64,7 @@ class PatientUpdate(BaseModel):
     doctor: Optional[str] = None
     prescription_date: Optional[str] = None
     reminder_time: Optional[str] = None
+    reminder_paused: Optional[bool] = None
     medicines: Optional[List[Medicine]] = None
 
 class ReminderHistoryCreate(BaseModel):
