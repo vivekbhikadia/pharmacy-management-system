@@ -107,7 +107,7 @@ class StockItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     product_name: str
-    pack: Optional[str] = ""
+    product_pack: Optional[str] = ""
     mrp: Optional[float] = 0
     batch: Optional[str] = ""
     expiry: Optional[str] = ""
@@ -118,7 +118,7 @@ class StockItem(BaseModel):
 
 class StockItemCreate(BaseModel):
     product_name: str
-    pack: Optional[str] = ""
+    product_pack: Optional[str] = ""
     mrp: Optional[float] = 0
     batch: Optional[str] = ""
     expiry: Optional[str] = ""
