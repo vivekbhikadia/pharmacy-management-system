@@ -7,6 +7,7 @@ const pageTitles = {
   "/add-patient": "Add New Patient",
   "/scan-bill": "Scan Bill / OMR",
   "/patients": "All Patients",
+  "/stock": "Stock Management",
   "/reminders": "Reminder Schedule",
   "/history": "Message History",
   "/settings": "Settings",
