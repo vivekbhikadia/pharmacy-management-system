@@ -25,6 +25,7 @@ import {
 import WhatsAppPreviewModal from "../components/WhatsAppPreviewModal";
 
 export default function AllPatients() {
+  const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
   const [stockAvailability, setStockAvailability] = useState([]);
   const [loading, setLoading] = useState(true);
