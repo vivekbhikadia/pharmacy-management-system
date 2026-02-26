@@ -68,11 +68,7 @@
 }
 
 /* Mobile responsive */
-@media (max-width: 768px) {
-    .sidebar {
-        display: none !important;
-    }
-    
+@media (max-width: 1023px) {
     .main-content {
         margin-left: 0 !important;
         width: 100% !important;
@@ -87,11 +83,9 @@
     }
 }
 
-/* Smaller screens - hide sidebar */
-@media (max-width: 1024px) {
-    .main-content {
-        margin-left: 0;
-        width: 100%;
+@media (max-width: 640px) {
+    .stats-grid {
+        grid-template-columns: 1fr !important;
     }
 }
 
