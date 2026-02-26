@@ -243,6 +243,198 @@ async def decrement_medicine_days(patient_id: str):
     await db.patients.update_one({"id": patient_id}, {"$set": {"medicines": medicines}})
     return {"message": "Medicine days decremented"}
 
+# ---------- STOCK MANAGEMENT ----------
+def normalize_medicine_name(name: str) -> str:
+    """Normalize medicine name for matching (lowercase, remove extra spaces)"""
+    return ' '.join(name.lower().strip().split())
+
+def medicine_matches(stock_name: str, patient_med_name: str) -> bool:
+    """Check if stock medicine matches patient medicine (partial match)"""
+    stock_normalized = normalize_medicine_name(stock_name)
+    patient_normalized = normalize_medicine_name(patient_med_name)
+    
+    # Check if either contains the other (partial matching)
+    return (stock_normalized in patient_normalized or 
+            patient_normalized in stock_normalized or
+            stock_normalized == patient_normalized)
+
+@api_router.post("/stock/upload")
+async def upload_stock_file(file: UploadFile = File(...)):
+    """Upload Excel file with stock data (Medicine Name, Quantity)"""
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        raise HTTPException(status_code=400, detail="Only Excel files (.xlsx, .xls) are supported")
+    
+    try:
+        contents = await file.read()
+        workbook = openpyxl.load_workbook(BytesIO(contents))
+        sheet = workbook.active
+        
+        # Clear existing stock
+        await db.stock.delete_many({})
+        
+        stock_items = []
+        rows_processed = 0
+        
+        # Skip header row, process data rows
+        for row_idx, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
+            if row[0] is None:
+                continue
+                
+            medicine_name = str(row[0]).strip()
+            quantity = 0
+            
+            if len(row) > 1 and row[1] is not None:
+                try:
+                    quantity = int(row[1])
+                except (ValueError, TypeError):
+                    quantity = 0
+            
+            if medicine_name:
+                stock_item = StockItem(
+                    medicine_name=medicine_name,
+                    quantity=quantity
+                )
+                stock_items.append(stock_item.model_dump())
+                rows_processed += 1
+        
+        if stock_items:
+            await db.stock.insert_many(stock_items)
+        
+        return {
+            "message": f"Stock file uploaded successfully",
+            "items_imported": rows_processed,
+            "filename": file.filename
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
+
+@api_router.get("/stock", response_model=List[StockItem])
+async def get_stock():
+    """Get all stock items"""
+    stock = await db.stock.find({}, {"_id": 0}).to_list(1000)
+    return stock
+
+@api_router.post("/stock", response_model=StockItem)
+async def add_stock_item(item: StockItemCreate):
+    """Manually add a stock item"""
+    stock_item = StockItem(**item.model_dump())
+    await db.stock.insert_one(stock_item.model_dump())
+    return stock_item
+
+@api_router.put("/stock/{item_id}")
+async def update_stock_item(item_id: str, item: StockItemCreate):
+    """Update stock item quantity"""
+    result = await db.stock.update_one(
+        {"id": item_id},
+        {"$set": {"medicine_name": item.medicine_name, "quantity": item.quantity}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Stock item not found")
+    return {"message": "Stock updated successfully"}
+
+@api_router.delete("/stock/{item_id}")
+async def delete_stock_item(item_id: str):
+    """Delete a stock item"""
+    result = await db.stock.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Stock item not found")
+    return {"message": "Stock item deleted"}
+
+@api_router.delete("/stock")
+async def clear_stock():
+    """Clear all stock items"""
+    await db.stock.delete_many({})
+    return {"message": "All stock cleared"}
+
+@api_router.get("/stock/check-availability")
+async def check_medicine_availability():
+    """Check availability of all patient medicines against stock"""
+    patients = await db.patients.find({}, {"_id": 0}).to_list(1000)
+    stock_items = await db.stock.find({}, {"_id": 0}).to_list(1000)
+    
+    # Create stock lookup dict
+    stock_dict = {normalize_medicine_name(s["medicine_name"]): s for s in stock_items}
+    
+    availability = []
+    
+    for patient in patients:
+        for med in patient.get("medicines", []):
+            med_name = med.get("name", "")
+            med_normalized = normalize_medicine_name(med_name)
+            
+            # Find matching stock item
+            matched_stock = None
+            for stock_name, stock_item in stock_dict.items():
+                if medicine_matches(stock_name, med_name):
+                    matched_stock = stock_item
+                    break
+            
+            if matched_stock:
+                qty = matched_stock.get("quantity", 0)
+                if qty <= 0:
+                    status = "out_of_stock"
+                elif qty <= 10:
+                    status = "low_stock"
+                else:
+                    status = "in_stock"
+            else:
+                status = "not_found"
+                qty = 0
+            
+            availability.append({
+                "patient_id": patient.get("id"),
+                "patient_name": patient.get("name"),
+                "medicine_name": med_name,
+                "stock_quantity": qty,
+                "status": status
+            })
+    
+    return availability
+
+@api_router.get("/stock/order-list", response_model=List[OrderItem])
+async def get_order_list():
+    """Get list of medicines that need to be ordered (out of stock or low stock)"""
+    patients = await db.patients.find({}, {"_id": 0}).to_list(1000)
+    stock_items = await db.stock.find({}, {"_id": 0}).to_list(1000)
+    
+    # Create stock lookup dict
+    stock_dict = {normalize_medicine_name(s["medicine_name"]): s for s in stock_items}
+    
+    order_list = []
+    seen_medicines = set()  # Track unique medicines to avoid duplicates
+    
+    for patient in patients:
+        for med in patient.get("medicines", []):
+            med_name = med.get("name", "")
+            med_normalized = normalize_medicine_name(med_name)
+            
+            # Find matching stock item
+            matched_stock = None
+            for stock_name, stock_item in stock_dict.items():
+                if medicine_matches(stock_name, med_name):
+                    matched_stock = stock_item
+                    break
+            
+            current_stock = matched_stock.get("quantity", 0) if matched_stock else 0
+            
+            # Add to order list if out of stock, low stock, or not in stock file
+            if current_stock <= 10 or matched_stock is None:
+                order_item = OrderItem(
+                    medicine_name=med_name,
+                    patient_name=patient.get("name", ""),
+                    patient_phone=patient.get("phone", ""),
+                    required_quantity=med.get("days", 30),  # Estimate based on days
+                    current_stock=current_stock,
+                    status="out_of_stock" if current_stock == 0 or matched_stock is None else "low_stock"
+                )
+                order_list.append(order_item)
+    
+    # Sort by status (out_of_stock first) then by medicine name
+    order_list.sort(key=lambda x: (0 if x.status == "out_of_stock" else 1, x.medicine_name))
+    
+    return order_list
+
 # Include the router
 app.include_router(api_router)
 
