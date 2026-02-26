@@ -243,6 +243,7 @@ export default function AllPatients() {
                   {patient.medicines?.map((med, idx) => {
                     const stockStatus = getStockStatus(patient.id, med.name);
                     const stockQty = getStockQty(patient.id, med.name);
+                    const requiredQty = getRequiredQty(patient.id, med.name);
                     const isShort = stockStatus === "out_of_stock" || stockStatus === "low_stock" || stockStatus === "not_found";
                     
                     return (
@@ -275,11 +276,12 @@ export default function AllPatients() {
                                   ? "bg-amber-50 text-amber-700 border-amber-200"
                                   : "bg-red-50 text-red-700 border-red-200"
                               }`}
+                              title={`Stock: ${stockQty} | Required: ${requiredQty}`}
                             >
                               {stockStatus === "in_stock" ? (
                                 <><Package className="w-2.5 h-2.5 mr-0.5" />{stockQty}</>
                               ) : stockStatus === "low_stock" ? (
-                                <><AlertTriangle className="w-2.5 h-2.5 mr-0.5" />Low:{stockQty}</>
+                                <><AlertTriangle className="w-2.5 h-2.5 mr-0.5" />{stockQty}/{requiredQty}</>
                               ) : (
                                 <><AlertTriangle className="w-2.5 h-2.5 mr-0.5" />SHORT</>
                               )}
