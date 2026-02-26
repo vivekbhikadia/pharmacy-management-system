@@ -307,6 +307,29 @@ export default function AllPatients() {
                 <Button
                   variant="outline"
                   size="sm"
+                  onClick={() => handleTogglePause(patient)}
+                  className={`text-xs ${
+                    patient.reminder_paused
+                      ? "text-emerald-600 border-emerald-200 hover:bg-emerald-50"
+                      : "text-orange-600 border-orange-200 hover:bg-orange-50"
+                  }`}
+                  data-testid={`pause-btn-${patient.id}`}
+                >
+                  {patient.reminder_paused ? (
+                    <>
+                      <PlayCircle className="w-3.5 h-3.5" />
+                      Resume
+                    </>
+                  ) : (
+                    <>
+                      <PauseCircle className="w-3.5 h-3.5" />
+                      Pause
+                    </>
+                  )}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => navigate(`/edit-patient/${patient.id}`)}
                   className="text-xs"
                   data-testid={`edit-btn-${patient.id}`}
