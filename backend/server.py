@@ -350,10 +350,6 @@ async def upload_stock_file(file: UploadFile = File(...)):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
-        }
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
 
 @api_router.get("/stock", response_model=List[StockItem])
 async def get_stock():
