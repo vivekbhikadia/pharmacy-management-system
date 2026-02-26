@@ -34,15 +34,19 @@ const navItems = [
 ];
 
 export default function Sidebar() {
-  const [stats, setStats] = useState({ patientCount: 0, pendingCount: 0 });
+  const [stats, setStats] = useState({ patientCount: 0, pendingCount: 0, orderCount: 0 });
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await api.get("/stats");
+        const [statsRes, orderRes] = await Promise.all([
+          api.get("/stats"),
+          api.get("/stock/order-list"),
+        ]);
         setStats({
-          patientCount: response.data.total_patients,
-          pendingCount: response.data.total_patients - response.data.expired_count,
+          patientCount: statsRes.data.total_patients,
+          pendingCount: statsRes.data.total_patients - statsRes.data.expired_count,
+          orderCount: orderRes.data.length,
         });
       } catch (error) {
         console.error("Failed to fetch stats:", error);
@@ -56,7 +60,15 @@ export default function Sidebar() {
   const getBadgeValue = (badgeKey) => {
     if (badgeKey === "patientCount") return stats.patientCount;
     if (badgeKey === "pendingCount") return stats.pendingCount;
+    if (badgeKey === "orderCount") return stats.orderCount;
     return 0;
+  };
+
+  const getBadgeColor = (badgeKey) => {
+    if (badgeKey === "orderCount" && stats.orderCount > 0) {
+      return "bg-red-500 text-white";
+    }
+    return "bg-amber-500 text-white";
   };
 
   return (
