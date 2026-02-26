@@ -10,18 +10,20 @@
 /* Main content area */
 .main-content {
     flex: 1;
-    margin-left: 260px;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    width: calc(100% - 260px);
+    width: 100%;
     overflow-x: hidden;
     overflow-y: auto;
 }
 
-.main-content.collapsed {
-    margin-left: 70px;
-    width: calc(100% - 70px);
+/* Desktop - sidebar visible */
+@media (min-width: 1024px) {
+    .main-content {
+        margin-left: 260px;
+        width: calc(100% - 260px);
+    }
 }
 
 /* Medicine table styles */
