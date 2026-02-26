@@ -1,0 +1,276 @@
+import { useState, useEffect } from "react";
+import { MessageCircle, Trash2, Eye, Pill, User } from "lucide-react";
+import { Card, CardContent } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Badge } from "../components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../components/ui/alert-dialog";
+import { toast } from "sonner";
+import api from "../lib/api";
+import {
+  getPatientStatus,
+  getDaysBadgeClass,
+  buildWhatsAppMessage,
+  sendWhatsApp,
+} from "../lib/utils";
+import WhatsAppPreviewModal from "../components/WhatsAppPreviewModal";
+
+export default function AllPatients() {
+  const [patients, setPatients] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedPatient, setSelectedPatient] = useState(null);
+  const [showWAModal, setShowWAModal] = useState(false);
+  const [deletePatientId, setDeletePatientId] = useState(null);
+
+  useEffect(() => {
+    fetchPatients();
+  }, []);
+
+  const fetchPatients = async () => {
+    try {
+      const response = await api.get("/patients");
+      setPatients(response.data);
+    } catch (error) {
+      console.error("Failed to fetch patients:", error);
+      toast.error("Failed to load patients");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendWA = (patient) => {
+    setSelectedPatient(patient);
+    setShowWAModal(true);
+  };
+
+  const handleConfirmSendWA = async () => {
+    if (!selectedPatient) return;
+
+    const message = buildWhatsAppMessage(selectedPatient);
+    sendWhatsApp(selectedPatient.phone, message);
+
+    try {
+      await api.post("/history", {
+        patient_id: selectedPatient.id,
+        patient_name: selectedPatient.name,
+        phone: selectedPatient.phone,
+        medicines_sent: selectedPatient.medicines.map((m) => m.name).join(", "),
+        status: "Sent",
+      });
+      toast.success(`WhatsApp sent to ${selectedPatient.name}!`);
+    } catch (error) {
+      console.error("Failed to log history:", error);
+    }
+
+    setShowWAModal(false);
+    setSelectedPatient(null);
+  };
+
+  const handleDeletePatient = async () => {
+    if (!deletePatientId) return;
+
+    try {
+      await api.delete(`/patients/${deletePatientId}`);
+      setPatients((prev) => prev.filter((p) => p.id !== deletePatientId));
+      toast.success("Patient removed");
+    } catch (error) {
+      console.error("Failed to delete patient:", error);
+      toast.error("Failed to delete patient");
+    }
+
+    setDeletePatientId(null);
+  };
+
+  const getInitials = (name) => {
+    return name
+      .split(" ")
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  };
+
+  const getStatusBadgeClass = (variant) => {
+    switch (variant) {
+      case "success":
+        return "bg-emerald-100 text-emerald-700 border-emerald-200";
+      case "warning":
+        return "bg-amber-100 text-amber-700 border-amber-200";
+      case "critical":
+        return "bg-red-100 text-red-700 border-red-200";
+      default:
+        return "bg-slate-100 text-slate-700 border-slate-200";
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="text-center py-12 text-slate-500" data-testid="patients-loading">
+        Loading patients...
+      </div>
+    );
+  }
+
+  if (patients.length === 0) {
+    return (
+      <Card className="p-12 text-center" data-testid="no-patients">
+        <User className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+        <h3 className="text-lg font-semibold text-slate-700 mb-2">No Patients Yet</h3>
+        <p className="text-slate-500 mb-4">Add your first patient to get started</p>
+        <Button
+          onClick={() => (window.location.href = "/add-patient")}
+          className="bg-emerald-600 hover:bg-emerald-700"
+          data-testid="add-first-patient-btn"
+        >
+          Add Patient
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <div data-testid="all-patients-page">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        {patients.map((patient) => {
+          const { label, variant } = getPatientStatus(patient);
+          return (
+            <Card
+              key={patient.id}
+              className="overflow-hidden card-hover border-slate-100 hover:border-emerald-200 transition-colors duration-200"
+              data-testid={`patient-card-${patient.id}`}
+            >
+              {/* Header */}
+              <div className="px-5 py-4 flex items-center gap-3 border-b border-slate-100">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-100 to-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-lg font-heading flex-shrink-0">
+                  {getInitials(patient.name)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-slate-900 truncate">
+                    {patient.name}
+                  </h3>
+                  <p className="text-xs text-slate-500 flex items-center gap-1">
+                    <MessageCircle className="w-3 h-3" />
+                    {patient.phone}
+                    {patient.age && (
+                      <>
+                        <span className="mx-1">|</span>
+                        {patient.age}y {patient.gender}
+                      </>
+                    )}
+                  </p>
+                </div>
+                <Badge
+                  className={`text-[10px] font-bold border ${getStatusBadgeClass(variant)}`}
+                >
+                  {label}
+                </Badge>
+              </div>
+
+              {/* Medicine List */}
+              <CardContent className="p-4">
+                <div className="space-y-2">
+                  {patient.medicines?.map((med, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg"
+                    >
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-slate-800 truncate">
+                          {med.name}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {med.dose} · {med.frequency} · {med.timing}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold ${getDaysBadgeClass(med.days)}`}
+                      >
+                        {med.days}d left
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+
+              {/* Actions */}
+              <div className="px-4 py-3 border-t border-slate-100 flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => handleSendWA(patient)}
+                  className="btn-whatsapp text-xs font-semibold flex-1"
+                  data-testid={`send-wa-btn-${patient.id}`}
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Send WA
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleSendWA(patient)}
+                  className="text-xs"
+                  data-testid={`view-btn-${patient.id}`}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  View
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setDeletePatientId(patient.id)}
+                  className="h-8 w-8 text-red-500 border-red-200 hover:bg-red-50 hover:text-red-600"
+                  data-testid={`delete-btn-${patient.id}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* WhatsApp Preview Modal */}
+      <WhatsAppPreviewModal
+        open={showWAModal}
+        onOpenChange={setShowWAModal}
+        patient={selectedPatient}
+        onConfirm={handleConfirmSendWA}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={!!deletePatientId}
+        onOpenChange={() => setDeletePatientId(null)}
+      >
+        <AlertDialogContent data-testid="delete-patient-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Patient?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the patient
+              record and all associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="cancel-delete-btn">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeletePatient}
+              className="bg-red-500 hover:bg-red-600"
+              data-testid="confirm-delete-btn"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
