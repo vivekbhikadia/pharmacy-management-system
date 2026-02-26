@@ -73,7 +73,7 @@ export default function Sidebar() {
 
   return (
     <aside 
-      className="fixed left-0 top-0 bottom-0 w-[260px] bg-emerald-700 flex flex-col z-50"
+      className="fixed left-0 top-0 bottom-0 w-[260px] bg-emerald-700 flex-col z-50 hidden lg:flex"
       style={{ boxShadow: "4px 0 24px rgba(10, 95, 56, 0.18)" }}
       data-testid="sidebar"
     >
