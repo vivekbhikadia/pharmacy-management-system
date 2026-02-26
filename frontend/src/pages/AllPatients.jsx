@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { MessageCircle, Trash2, Eye, Pill, User, AlertTriangle, Package } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { MessageCircle, Trash2, Eye, Pill, User, AlertTriangle, Package, Edit, PauseCircle } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
