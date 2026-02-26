@@ -3,6 +3,8 @@
     display: flex;
     min-height: 100vh;
     background-color: #f8fafc;
+    width: 100%;
+    overflow-x: hidden;
 }
 
 /* Main content area */
@@ -12,11 +14,14 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    transition: margin-left 0.3s ease;
+    width: calc(100% - 260px);
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 .main-content.collapsed {
     margin-left: 70px;
+    width: calc(100% - 70px);
 }
 
 /* Medicine table styles */
@@ -62,8 +67,13 @@
 
 /* Mobile responsive */
 @media (max-width: 768px) {
+    .sidebar {
+        display: none !important;
+    }
+    
     .main-content {
-        margin-left: 0;
+        margin-left: 0 !important;
+        width: 100% !important;
     }
     
     .stats-grid {
@@ -72,6 +82,14 @@
     
     .patient-grid {
         grid-template-columns: 1fr !important;
+    }
+}
+
+/* Smaller screens - hide sidebar */
+@media (max-width: 1024px) {
+    .main-content {
+        margin-left: 0;
+        width: 100%;
     }
 }
 
