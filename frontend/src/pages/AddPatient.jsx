@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserPlus, Plus, Trash2, Eye, Save, Upload, X } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
@@ -53,6 +53,22 @@ export default function AddPatient() {
   });
   
   const [medicines, setMedicines] = useState([{ ...emptyMedicine }]);
+
+  // Load extracted medicines from Scan Bill page
+  useEffect(() => {
+    const extractedMedicines = sessionStorage.getItem("extractedMedicines");
+    if (extractedMedicines) {
+      try {
+        const parsedMeds = JSON.parse(extractedMedicines);
+        if (parsedMeds && parsedMeds.length > 0) {
+          setMedicines(parsedMeds);
+          sessionStorage.removeItem("extractedMedicines");
+        }
+      } catch (e) {
+        console.error("Failed to parse extracted medicines:", e);
+      }
+    }
+  }, []);
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
