@@ -252,6 +252,26 @@ def normalize_medicine_name(name: str) -> str:
     """Normalize medicine name for matching (lowercase, remove extra spaces)"""
     return ' '.join(name.lower().strip().split())
 
+def extract_quantity(value) -> int:
+    """Extract numeric quantity from values like '10 tablet', '5', '20 tablets'"""
+    if value is None:
+        return 0
+    
+    value_str = str(value).strip()
+    
+    # Try direct int conversion first
+    try:
+        return int(value_str)
+    except (ValueError, TypeError):
+        pass
+    
+    # Extract numbers from string like "10 tablet", "5 tablets", "20"
+    numbers = re.findall(r'\d+', value_str)
+    if numbers:
+        return int(numbers[0])
+    
+    return 0
+
 def medicine_matches(stock_name: str, patient_med_name: str) -> bool:
     """Check if stock medicine matches patient medicine (partial match)"""
     stock_normalized = normalize_medicine_name(stock_name)
@@ -264,7 +284,7 @@ def medicine_matches(stock_name: str, patient_med_name: str) -> bool:
 
 @api_router.post("/stock/upload")
 async def upload_stock_file(file: UploadFile = File(...)):
-    """Upload Excel file with stock data (Medicine Name, Quantity)"""
+    """Upload Excel file with stock data (Description/Medicine Name, Qty/Quantity)"""
     if not file.filename.endswith(('.xlsx', '.xls')):
         raise HTTPException(status_code=400, detail="Only Excel files (.xlsx, .xls) are supported")
     
@@ -279,19 +299,37 @@ async def upload_stock_file(file: UploadFile = File(...)):
         stock_items = []
         rows_processed = 0
         
-        # Skip header row, process data rows
+        # Try to detect column headers
+        header_row = list(sheet.iter_rows(min_row=1, max_row=1, values_only=True))[0]
+        
+        # Find medicine name column (could be: description, medicine name, name, item, product)
+        name_col_idx = 0
+        qty_col_idx = 1
+        
+        if header_row:
+            for idx, header in enumerate(header_row):
+                if header:
+                    header_lower = str(header).lower().strip()
+                    if any(keyword in header_lower for keyword in ['description', 'medicine', 'name', 'item', 'product', 'drug']):
+                        name_col_idx = idx
+                    elif any(keyword in header_lower for keyword in ['qty', 'quantity', 'stock', 'count', 'tablet', 'unit']):
+                        qty_col_idx = idx
+        
+        # Process data rows (skip header)
         for row_idx, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
-            if row[0] is None:
+            if len(row) <= name_col_idx or row[name_col_idx] is None:
                 continue
-                
-            medicine_name = str(row[0]).strip()
-            quantity = 0
             
-            if len(row) > 1 and row[1] is not None:
-                try:
-                    quantity = int(row[1])
-                except (ValueError, TypeError):
-                    quantity = 0
+            medicine_name = str(row[name_col_idx]).strip()
+            
+            # Skip empty names or header-like rows
+            if not medicine_name or medicine_name.lower() in ['description', 'medicine name', 'name', 'item']:
+                continue
+            
+            # Extract quantity from the qty column
+            quantity = 0
+            if len(row) > qty_col_idx and row[qty_col_idx] is not None:
+                quantity = extract_quantity(row[qty_col_idx])
             
             if medicine_name:
                 stock_item = StockItem(
@@ -308,6 +346,10 @@ async def upload_stock_file(file: UploadFile = File(...)):
             "message": "Stock file uploaded successfully",
             "items_imported": rows_processed,
             "filename": file.filename
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         }
         
     except Exception as e:
