@@ -106,13 +106,25 @@ class DashboardStats(BaseModel):
 class StockItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    medicine_name: str
-    quantity: int
+    product_name: str
+    pack: Optional[str] = ""
+    mrp: Optional[float] = 0
+    batch: Optional[str] = ""
+    expiry: Optional[str] = ""
+    qty: int = 0
+    rate: Optional[float] = 0
+    amount: Optional[float] = 0
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 class StockItemCreate(BaseModel):
-    medicine_name: str
-    quantity: int
+    product_name: str
+    pack: Optional[str] = ""
+    mrp: Optional[float] = 0
+    batch: Optional[str] = ""
+    expiry: Optional[str] = ""
+    qty: int = 0
+    rate: Optional[float] = 0
+    amount: Optional[float] = 0
 
 class OrderItem(BaseModel):
     medicine_name: str
@@ -120,6 +132,7 @@ class OrderItem(BaseModel):
     patient_phone: str
     required_quantity: int
     current_stock: int
+    shortage: int
     status: str  # "out_of_stock" or "low_stock"
 
 # ==================== ROUTES ====================
