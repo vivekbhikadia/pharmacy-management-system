@@ -29,7 +29,13 @@ const mobileNavItems = [
 
 export default function Layout() {
   const location = useLocation();
-  const pageTitle = pageTitles[location.pathname] || "Dashboard";
+  
+  // Get page title, handle dynamic routes
+  let pageTitle = pageTitles[location.pathname] || "Dashboard";
+  if (location.pathname.startsWith("/edit-patient/")) {
+    pageTitle = "Edit Patient";
+  }
+  
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
