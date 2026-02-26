@@ -295,9 +295,25 @@ def medicine_matches(stock_name: str, patient_med_name: str) -> bool:
             patient_normalized in stock_normalized or
             stock_normalized == patient_normalized)
 
+def extract_float(value) -> float:
+    """Extract float value from cell"""
+    if value is None:
+        return 0.0
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        # Try to extract number from string
+        numbers = re.findall(r'[\d.]+', str(value))
+        if numbers:
+            try:
+                return float(numbers[0])
+            except ValueError:
+                return 0.0
+        return 0.0
+
 @api_router.post("/stock/upload")
 async def upload_stock_file(file: UploadFile = File(...)):
-    """Upload Excel file with stock data (Description/Medicine Name, Qty/Quantity)"""
+    """Upload Excel file with stock data - supports format: Product Name, Product Pack, MRP, Batch, Expiry, Qty, Rate, Amount"""
     if not file.filename.endswith(('.xlsx', '.xls')):
         raise HTTPException(status_code=400, detail="Only Excel files (.xlsx, .xls) are supported")
     
@@ -315,39 +331,95 @@ async def upload_stock_file(file: UploadFile = File(...)):
         # Try to detect column headers
         header_row = list(sheet.iter_rows(min_row=1, max_row=1, values_only=True))[0]
         
-        # Find medicine name column (could be: description, medicine name, name, item, product)
-        name_col_idx = 0
-        qty_col_idx = 1
+        # Column index mapping - default positions
+        col_mapping = {
+            'product_name': 0,
+            'product_pack': 1,
+            'mrp': 2,
+            'batch': 3,
+            'expiry': 4,
+            'qty': 5,
+            'rate': 6,
+            'amount': 7
+        }
         
+        # Try to detect columns from headers
         if header_row:
             for idx, header in enumerate(header_row):
                 if header:
                     header_lower = str(header).lower().strip()
-                    if any(keyword in header_lower for keyword in ['description', 'medicine', 'name', 'item', 'product', 'drug']):
-                        name_col_idx = idx
-                    elif any(keyword in header_lower for keyword in ['qty', 'quantity', 'stock', 'count', 'tablet', 'unit']):
-                        qty_col_idx = idx
+                    if any(keyword in header_lower for keyword in ['product name', 'medicine', 'name', 'item', 'description', 'drug']):
+                        col_mapping['product_name'] = idx
+                    elif any(keyword in header_lower for keyword in ['product pack', 'pack', 'packing', 'unit']):
+                        col_mapping['product_pack'] = idx
+                    elif 'mrp' in header_lower or 'price' in header_lower:
+                        col_mapping['mrp'] = idx
+                    elif 'batch' in header_lower:
+                        col_mapping['batch'] = idx
+                    elif 'expiry' in header_lower or 'exp' in header_lower:
+                        col_mapping['expiry'] = idx
+                    elif 'qty' in header_lower or 'quantity' in header_lower or 'stock' in header_lower:
+                        col_mapping['qty'] = idx
+                    elif 'rate' in header_lower:
+                        col_mapping['rate'] = idx
+                    elif 'amount' in header_lower or 'total' in header_lower:
+                        col_mapping['amount'] = idx
         
         # Process data rows (skip header)
         for row_idx, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
-            if len(row) <= name_col_idx or row[name_col_idx] is None:
+            if len(row) <= col_mapping['product_name'] or row[col_mapping['product_name']] is None:
                 continue
             
-            medicine_name = str(row[name_col_idx]).strip()
+            product_name = str(row[col_mapping['product_name']]).strip()
             
             # Skip empty names or header-like rows
-            if not medicine_name or medicine_name.lower() in ['description', 'medicine name', 'name', 'item']:
+            if not product_name or product_name.lower() in ['description', 'medicine name', 'name', 'item', 'product name']:
                 continue
             
-            # Extract quantity from the qty column
-            quantity = 0
-            if len(row) > qty_col_idx and row[qty_col_idx] is not None:
-                quantity = extract_quantity(row[qty_col_idx])
+            # Extract all fields
+            product_pack = ""
+            if len(row) > col_mapping['product_pack'] and row[col_mapping['product_pack']] is not None:
+                product_pack = str(row[col_mapping['product_pack']]).strip()
             
-            if medicine_name:
+            mrp = 0.0
+            if len(row) > col_mapping['mrp'] and row[col_mapping['mrp']] is not None:
+                mrp = extract_float(row[col_mapping['mrp']])
+            
+            batch = ""
+            if len(row) > col_mapping['batch'] and row[col_mapping['batch']] is not None:
+                batch = str(row[col_mapping['batch']]).strip()
+            
+            expiry = ""
+            if len(row) > col_mapping['expiry'] and row[col_mapping['expiry']] is not None:
+                expiry_val = row[col_mapping['expiry']]
+                # Handle date objects
+                if hasattr(expiry_val, 'strftime'):
+                    expiry = expiry_val.strftime('%m/%Y')
+                else:
+                    expiry = str(expiry_val).strip()
+            
+            qty = 0
+            if len(row) > col_mapping['qty'] and row[col_mapping['qty']] is not None:
+                qty = extract_quantity(row[col_mapping['qty']])
+            
+            rate = 0.0
+            if len(row) > col_mapping['rate'] and row[col_mapping['rate']] is not None:
+                rate = extract_float(row[col_mapping['rate']])
+            
+            amount = 0.0
+            if len(row) > col_mapping['amount'] and row[col_mapping['amount']] is not None:
+                amount = extract_float(row[col_mapping['amount']])
+            
+            if product_name:
                 stock_item = StockItem(
-                    medicine_name=medicine_name,
-                    quantity=quantity
+                    product_name=product_name,
+                    product_pack=product_pack,
+                    mrp=mrp,
+                    batch=batch,
+                    expiry=expiry,
+                    qty=qty,
+                    rate=rate,
+                    amount=amount
                 )
                 stock_items.append(stock_item.model_dump())
                 rows_processed += 1
