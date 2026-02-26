@@ -23,13 +23,16 @@ Build MedRemind Pro - Patient Pill Reminder System for pharmacists/healthcare pr
 - [x] Add Patient form with details (name, phone, age, gender, doctor, date, time)
 - [x] Dynamic medicine table (add/remove rows)
 - [x] Medicine fields: name, dose, frequency, days, timing
-- [x] File upload for prescriptions
+- [x] Patient Edit functionality
+- [x] Patient Delete functionality
+- [x] Pause/Unpause reminders with quick-toggle buttons
 
 ### All Patients View
 - [x] Patient cards with avatar initials
 - [x] Medicine list with days remaining badges
 - [x] Status badges (Active, Low Stock, Expired)
-- [x] Send WA, View, Delete actions
+- [x] Send WA, Edit, Pause, Delete actions
+- [x] Stock status badges on medicines (SHORT, qty/required for low stock)
 
 ### WhatsApp Integration
 - [x] Preview modal with formatted message
@@ -55,6 +58,18 @@ Build MedRemind Pro - Patient Pill Reminder System for pharmacists/healthcare pr
 - [x] Low medicine alert threshold
 - [x] Custom message template with placeholders
 
+### Advanced Stock Management (NEW - Feb 26, 2026)
+- [x] Excel file upload with full format support:
+  - Product Name, Product Pack, MRP, Batch, Expiry, Qty, Rate, Amount
+- [x] Search functionality to filter medicines by name or batch
+- [x] Stock availability logic: stock qty < (dose × days) = LOW STOCK
+- [x] Three tabs: Stock List, Availability Check, Order List
+- [x] Order List shows shortage column for medicines needing reorder
+- [x] Stock status badges on patient cards showing:
+  - GREEN badge with stock qty for in-stock medicines
+  - AMBER badge with stock/required for low-stock medicines
+  - RED "SHORT" badge for out-of-stock medicines
+
 ## What's Been Implemented (Feb 26, 2026)
 - Complete full-stack application with all 8 pages
 - FastAPI backend with MongoDB CRUD operations
@@ -62,17 +77,18 @@ Build MedRemind Pro - Patient Pill Reminder System for pharmacists/healthcare pr
 - WhatsApp web URL integration
 - Mock OCR scanning functionality
 - Toast notifications with Sonner
-- **Stock Management feature (NEW)**:
-  - Excel file upload for stock (Medicine Name + Quantity)
-  - Medicine availability checking against patient prescriptions
-  - Order list generation for out-of-stock/low-stock medicines
-  - Stock status badges on patient cards (SHORT indicator)
-  - Red highlighting for out-of-stock medicines
+- **Advanced Stock Management feature**:
+  - Excel file upload supporting 12,968+ items
+  - All columns parsed: Product Name, Pack, MRP, Batch, Expiry, Qty, Rate, Amount
+  - Smart availability checking based on dose × days calculation
+  - Order list generation with shortage calculation
+  - Real-time stock status badges on patient cards
+  - Search functionality across stock items
 
 ## Prioritized Backlog
 
 ### P0 (Critical) - DONE
-All core MVP features implemented
+All core MVP features implemented including Advanced Stock Management
 
 ### P1 (High Priority)
 - Real OCR integration (Google Vision API or Tesseract.js)
@@ -82,11 +98,10 @@ All core MVP features implemented
 ### P2 (Medium Priority)
 - WhatsApp Business API integration for automated sending
 - Patient history timeline view
-- Medicine inventory tracking
 - Multiple user accounts with roles
+- Native mobile app (PWA or Capacitor)
 
 ### P3 (Future)
-- Mobile app version
 - SMS fallback for non-WhatsApp users
 - Integration with pharmacy management systems
 - Analytics dashboard with trends
@@ -94,5 +109,5 @@ All core MVP features implemented
 ## Next Tasks
 1. Add real OCR scanning with Google Vision API
 2. Implement automated reminder scheduling
-3. Add patient edit functionality
-4. Bulk import patients from CSV
+3. Bulk import patients from CSV
+4. Export functionality for reports
