@@ -176,9 +176,17 @@ export default function AllPatients() {
                   {getInitials(patient.name)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-slate-900 truncate">
-                    {patient.name}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-slate-900 truncate">
+                      {patient.name}
+                    </h3>
+                    {patient.reminder_paused && (
+                      <Badge className="bg-orange-100 text-orange-700 border-orange-200 text-[9px] px-1.5">
+                        <PauseCircle className="w-2.5 h-2.5 mr-0.5" />
+                        Paused
+                      </Badge>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-500 flex items-center gap-1">
                     <MessageCircle className="w-3 h-3" />
                     {patient.phone}
