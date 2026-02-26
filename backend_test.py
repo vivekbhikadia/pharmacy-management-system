@@ -279,6 +279,131 @@ class MedRemindAPITester:
         
         return success1 and success2
 
+    def test_stock_management(self):
+        """Test stock management endpoints"""
+        print("\n--- Testing Stock Management Features ---")
+        
+        # 1. Test getting empty stock initially
+        success1, response1 = self.run_test(
+            "Get Empty Stock",
+            "GET",
+            "/stock",
+            200
+        )
+        
+        if success1:
+            stock_items = response1 if isinstance(response1, list) else []
+            print(f"   Initial stock items: {len(stock_items)}")
+        
+        # 2. Test adding stock items manually
+        stock_item1 = {
+            "medicine_name": "Metformin 500mg",
+            "quantity": 100
+        }
+        
+        success2, response2 = self.run_test(
+            "Add Stock Item",
+            "POST",
+            "/stock",
+            200,
+            data=stock_item1
+        )
+        
+        stock_item_id = response2.get("id") if success2 else None
+        
+        # 3. Add another stock item
+        stock_item2 = {
+            "medicine_name": "Aspirin 75mg",
+            "quantity": 5  # Low stock to test order list
+        }
+        
+        success3, response3 = self.run_test(
+            "Add Low Stock Item",
+            "POST", 
+            "/stock",
+            200,
+            data=stock_item2
+        )
+        
+        # 4. Test getting stock after additions
+        success4, response4 = self.run_test(
+            "Get Stock After Additions",
+            "GET",
+            "/stock",
+            200
+        )
+        
+        if success4:
+            stock_items = response4 if isinstance(response4, list) else []
+            print(f"   Stock items after additions: {len(stock_items)}")
+        
+        # 5. Test stock availability check
+        success5, response5 = self.run_test(
+            "Check Medicine Availability",
+            "GET",
+            "/stock/check-availability",
+            200
+        )
+        
+        if success5:
+            availability = response5 if isinstance(response5, list) else []
+            print(f"   Availability records: {len(availability)}")
+            for item in availability[:3]:  # Show first 3
+                print(f"     - {item.get('medicine_name', 'Unknown')}: {item.get('status', 'Unknown')}")
+        
+        # 6. Test order list
+        success6, response6 = self.run_test(
+            "Get Order List",
+            "GET",
+            "/stock/order-list",
+            200
+        )
+        
+        if success6:
+            orders = response6 if isinstance(response6, list) else []
+            print(f"   Items to order: {len(orders)}")
+            for item in orders[:3]:  # Show first 3
+                print(f"     - {item.get('medicine_name', 'Unknown')}: {item.get('status', 'Unknown')} (Stock: {item.get('current_stock', 0)})")
+        
+        # 7. Test updating stock item
+        if stock_item_id:
+            update_data = {
+                "medicine_name": "Metformin 500mg (Updated)",
+                "quantity": 150
+            }
+            
+            success7, response7 = self.run_test(
+                "Update Stock Item",
+                "PUT",
+                f"/stock/{stock_item_id}",
+                200,
+                data=update_data
+            )
+        else:
+            success7 = True  # Skip if no ID available
+        
+        # 8. Test deleting stock item
+        if stock_item_id:
+            success8, response8 = self.run_test(
+                "Delete Stock Item",
+                "DELETE",
+                f"/stock/{stock_item_id}",
+                200
+            )
+        else:
+            success8 = True  # Skip if no ID available
+        
+        # 9. Test clearing all stock
+        success9, response9 = self.run_test(
+            "Clear All Stock",
+            "DELETE",
+            "/stock",
+            200
+        )
+        
+        return (success1 and success2 and success3 and success4 and 
+                success5 and success6 and success7 and success8 and success9)
+
     def test_delete_patient(self):
         """Test deleting patient (cleanup)"""
         if not self.patient_id:
