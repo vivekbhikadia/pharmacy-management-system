@@ -1,0 +1,155 @@
+{
+  "meta": {
+    "appName": "MedRemind Pro",
+    "version": "1.0.0",
+    "theme": "light",
+    "aesthetic": "Scientific Precision (Swiss Grid) + Human Care (Organic Tones)",
+    "description": "A pharmacist-centric dashboard for medication management and WhatsApp reminders."
+  },
+  "typography": {
+    "fontFamily": {
+      "heading": ["Manrope", "sans-serif"],
+      "body": ["IBM Plex Sans", "sans-serif"],
+      "mono": ["JetBrains Mono", "monospace"]
+    },
+    "scale": {
+      "h1": "text-4xl font-bold tracking-tight",
+      "h2": "text-3xl font-semibold tracking-tight",
+      "h3": "text-2xl font-semibold",
+      "body": "text-base font-normal leading-relaxed",
+      "small": "text-sm font-medium text-muted-foreground"
+    },
+    "imports": [
+      "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap"
+    ]
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "DEFAULT": "#059669",
+        "foreground": "#FFFFFF",
+        "hover": "#047857"
+      },
+      "secondary": {
+        "DEFAULT": "#10B981",
+        "foreground": "#FFFFFF"
+      },
+      "background": {
+        "DEFAULT": "#F8FAFC",
+        "paper": "#FFFFFF"
+      },
+      "accent": {
+        "whatsapp": "#25D366",
+        "whatsapp_hover": "#128C7E",
+        "alert": "#EF4444",
+        "warning": "#F59E0B",
+        "success": "#10B981"
+      },
+      "text": {
+        "primary": "#0F172A",
+        "secondary": "#64748B",
+        "muted": "#94A3B8"
+      },
+      "border": {
+        "DEFAULT": "#E2E8F0",
+        "subtle": "#F1F5F9"
+      }
+    },
+    "gradients": {
+      "subtle": "bg-gradient-to-br from-slate-50 to-slate-100",
+      "glass": "bg-white/70 backdrop-blur-xl border border-white/20 shadow-sm"
+    }
+  },
+  "layout": {
+    "spacing": {
+      "container": "p-6 md:p-8 lg:p-12",
+      "section": "py-12 md:py-16",
+      "element": "gap-4 md:gap-6"
+    },
+    "grid": {
+      "dashboard": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6",
+      "card_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+    },
+    "borderRadius": {
+      "card": "rounded-xl",
+      "button": "rounded-lg",
+      "input": "rounded-md"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-colors duration-200 font-medium px-4 py-2 rounded-lg flex items-center gap-2",
+      "secondary": "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors duration-200 font-medium px-4 py-2 rounded-lg",
+      "ghost": "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors duration-200 px-3 py-1.5 rounded-md",
+      "whatsapp": "bg-[#25D366] text-white hover:bg-[#128C7E] shadow-sm transition-colors duration-200 font-bold px-4 py-2 rounded-lg flex items-center gap-2"
+    },
+    "cards": {
+      "base": "bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden",
+      "stat": "bg-white rounded-xl border border-slate-100 shadow-sm p-6 flex flex-col gap-2 relative overflow-hidden group hover:border-emerald-100 transition-colors",
+      "patient": "bg-white rounded-xl border border-slate-200 p-5 flex flex-col gap-4 hover:border-emerald-500/30 transition-colors"
+    },
+    "inputs": {
+      "base": "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    },
+    "badges": {
+      "success": "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border-emerald-200",
+      "warning": "bg-amber-100 text-amber-700 hover:bg-amber-200 border-amber-200",
+      "critical": "bg-red-100 text-red-700 hover:bg-red-200 border-red-200",
+      "neutral": "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200"
+    }
+  },
+  "assets": {
+    "images": {
+      "avatars": [
+        "https://images.unsplash.com/photo-1675526607070-f5cbd71dde92?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "https://images.unsplash.com/photo-1752084794888-0b27a762b6fd?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "https://images.unsplash.com/photo-1765896387377-e293914d1e69?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "https://images.unsplash.com/photo-1675278714264-df990131b28e?crop=entropy&cs=srgb&fm=jpg&q=85"
+      ],
+      "context": {
+        "pharmacy_bg": "https://images.unsplash.com/photo-1582146804102-b4a01b0a51ae?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "pharmacist": "https://images.pexels.com/photos/14797854/pexels-photo-14797854.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "doctor_patient": "https://images.pexels.com/photos/7659690/pexels-photo-7659690.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+      }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "preferred": ["Pill", "Users", "Calendar", "History", "Settings", "Scan", "Activity", "CheckCircle", "AlertCircle", "MessageCircle"]
+    }
+  },
+  "motion": {
+    "reduced_motion": "motion-safe",
+    "transitions": {
+      "default": "transition-all duration-200 ease-in-out",
+      "hover": "hover:translate-y-[-2px]"
+    },
+    "animation_classes": {
+      "fade_in": "animate-in fade-in duration-500",
+      "slide_up": "animate-in slide-in-from-bottom-4 duration-500"
+    }
+  },
+  "accessibility": {
+    "rules": [
+      "Ensure minimum contrast ratio of 4.5:1 for normal text.",
+      "Use data-testid attributes for all interactive elements.",
+      "Support prefers-reduced-motion queries.",
+      "Never rely on color alone for status (use icons + text)."
+    ]
+  },
+  "instructions_to_main_agent": {
+    "general": [
+      "Follow the 'E1' persona: Creative, precise, anti-generic.",
+      "Implement a light theme by default with clean, medical aesthetics.",
+      "Use the 'Bento' grid layout for the dashboard.",
+      "Use 'Sonner' for all toast notifications.",
+      "Ensure all buttons and inputs have 'data-testid' attributes (e.g., 'submit-patient-btn').",
+      "Do NOT use 'transition: all'. Specify properties.",
+      "Use the provided image URLs for mock data.",
+      "Mock the OCR scanner with a file upload UI that simulates a delay and then populates data."
+    ],
+    "sidebar": "Use a collapsible sidebar with Lucide icons. Active state should use a subtle emerald-50 background with emerald-700 text.",
+    "tables": "Use Shadcn Table component. Row hover effects should be subtle (slate-50). Actions column should be right-aligned.",
+    "forms": "Use React Hook Form + Zod (standard stack). Input fields should have clear labels and error states.",
+    "whatsapp_feature": "Use a modal to preview the message. The 'Send' button must be the WhatsApp brand color (#25D366)."
+  }
+}
