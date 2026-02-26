@@ -8,6 +8,7 @@ import AllPatients from "./pages/AllPatients";
 import Reminders from "./pages/Reminders";
 import History from "./pages/History";
 import Settings from "./pages/Settings";
+import Stock from "./pages/Stock";
 import "./App.css";
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
             <Route path="add-patient" element={<AddPatient />} />
             <Route path="scan-bill" element={<ScanBill />} />
             <Route path="patients" element={<AllPatients />} />
+            <Route path="stock" element={<Stock />} />
             <Route path="reminders" element={<Reminders />} />
             <Route path="history" element={<History />} />
             <Route path="settings" element={<Settings />} />
