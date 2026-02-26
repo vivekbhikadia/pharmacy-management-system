@@ -486,7 +486,7 @@ async def check_medicine_availability():
     Logic: If stock qty < required qty (dose × days), mark as low_stock or out_of_stock
     """
     patients = await db.patients.find({}, {"_id": 0}).to_list(1000)
-    stock_items = await db.stock.find({}, {"_id": 0}).to_list(1000)
+    stock_items = await db.stock.find({}, {"_id": 0}).to_list(50000)  # Increased limit for large stock files
     
     # Create stock lookup dict using normalized names
     stock_dict = {normalize_medicine_name(s["product_name"]): s for s in stock_items}
