@@ -112,6 +112,31 @@ export default function AllPatients() {
     setDeletePatientId(null);
   };
 
+  const handleTogglePause = async (patient) => {
+    const newPausedState = !patient.reminder_paused;
+    try {
+      await api.put(`/patients/${patient.id}`, {
+        reminder_paused: newPausedState,
+      });
+      
+      // Update local state
+      setPatients((prev) =>
+        prev.map((p) =>
+          p.id === patient.id ? { ...p, reminder_paused: newPausedState } : p
+        )
+      );
+      
+      toast.success(
+        newPausedState
+          ? `Reminders paused for ${patient.name}`
+          : `Reminders resumed for ${patient.name}`
+      );
+    } catch (error) {
+      console.error("Failed to toggle pause:", error);
+      toast.error("Failed to update reminder status");
+    }
+  };
+
   const getInitials = (name) => {
     return name
       .split(" ")
