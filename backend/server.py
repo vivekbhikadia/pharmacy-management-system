@@ -444,7 +444,7 @@ async def get_stock(search: Optional[str] = None):
         # Case-insensitive partial match search
         query["product_name"] = {"$regex": search, "$options": "i"}
     
-    stock = await db.stock.find(query, {"_id": 0}).to_list(1000)
+    stock = await db.stock.find(query, {"_id": 0}).to_list(50000)  # Increased limit for large stock files
     return stock
 
 @api_router.post("/stock", response_model=StockItem)
