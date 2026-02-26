@@ -301,7 +301,7 @@ async def upload_stock_file(file: UploadFile = File(...)):
             await db.stock.insert_many(stock_items)
         
         return {
-            "message": f"Stock file uploaded successfully",
+            "message": "Stock file uploaded successfully",
             "items_imported": rows_processed,
             "filename": file.filename
         }
