@@ -198,26 +198,62 @@ export default function AllPatients() {
               {/* Medicine List */}
               <CardContent className="p-4">
                 <div className="space-y-2">
-                  {patient.medicines?.map((med, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg"
-                    >
-                      <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-slate-800 truncate">
-                          {med.name}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {med.dose} · {med.frequency} · {med.timing}
-                        </p>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={`text-[10px] font-bold ${getDaysBadgeClass(med.days)}`}
+                  {patient.medicines?.map((med, idx) => {
+                    const stockStatus = getStockStatus(patient.id, med.name);
+                    const stockQty = getStockQty(patient.id, med.name);
+                    const isShort = stockStatus === "out_of_stock" || stockStatus === "low_stock" || stockStatus === "not_found";
+                    
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex items-center gap-2 p-2 rounded-lg ${
+                          isShort ? "bg-red-50 border border-red-100" : "bg-slate-50"
+                        }`}
                       >
-                        {med.days}d left
-                      </Badge>
+                        <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                          isShort ? "bg-red-500" : "bg-emerald-500"
+                        }`} />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-slate-800 truncate">
+                            {med.name}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {med.dose} · {med.frequency} · {med.timing}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {/* Stock Status Badge */}
+                          {stockStatus && (
+                            <Badge
+                              variant="outline"
+                              className={`text-[9px] font-bold ${
+                                stockStatus === "in_stock"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : stockStatus === "low_stock"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-red-50 text-red-700 border-red-200"
+                              }`}
+                            >
+                              {stockStatus === "in_stock" ? (
+                                <><Package className="w-2.5 h-2.5 mr-0.5" />{stockQty}</>
+                              ) : stockStatus === "low_stock" ? (
+                                <><AlertTriangle className="w-2.5 h-2.5 mr-0.5" />Low:{stockQty}</>
+                              ) : (
+                                <><AlertTriangle className="w-2.5 h-2.5 mr-0.5" />SHORT</>
+                              )}
+                            </Badge>
+                          )}
+                          {/* Days Badge */}
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] font-bold ${getDaysBadgeClass(med.days)}`}
+                          >
+                            {med.days}d left
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
                     </div>
                   ))}
                 </div>
