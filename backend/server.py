@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from io import BytesIO
 import openpyxl
 
+import re
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
