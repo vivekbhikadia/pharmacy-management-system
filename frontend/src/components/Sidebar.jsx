@@ -10,6 +10,7 @@ import {
   Settings,
   Pill,
   User,
+  Package,
 } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { cn } from "../lib/utils";
@@ -23,6 +24,7 @@ const navItems = [
   ]},
   { label: "Management", items: [
     { to: "/patients", icon: Users, label: "All Patients", badge: "patientCount" },
+    { to: "/stock", icon: Package, label: "Stock", badge: "orderCount" },
     { to: "/reminders", icon: Bell, label: "Reminders", badge: "pendingCount" },
     { to: "/history", icon: History, label: "History" },
   ]},
