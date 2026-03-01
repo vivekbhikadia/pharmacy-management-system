@@ -598,7 +598,8 @@ class OCRRequest(BaseModel):
     image_base64: str  # Base64 encoded image
 
 class ExtractedMedicine(BaseModel):
-    name: str
+    name: str  # Medicine/Product name
+    qty: int = 0  # Total quantity (number of tablets/capsules)
     dose: str = "1 tablet"
     frequency: str = "Once daily"
     timing: str = "After food"
@@ -622,19 +623,22 @@ async def scan_prescription(request: OCRRequest):
         chat = LlmChat(
             api_key=api_key,
             session_id=f"ocr-{uuid.uuid4()}",
-            system_message="""You are a medical prescription OCR assistant. Your task is to extract medicine information from prescription images.
+            system_message="""You are a medical prescription/bill OCR assistant. Your task is to extract medicine information from prescription or pharmacy bill images.
 
 For each medicine found, extract:
-- name: The medicine name (include strength/dosage in the name, e.g., "Paracetamol 500mg")
-- dose: How many tablets/capsules per dose (e.g., "1 tablet", "2 capsules")
-- frequency: How often (e.g., "Once daily", "Twice daily", "Three times daily")
-- timing: When to take (e.g., "Before food", "After food", "With food", "Morning", "Night")
-- days: Duration in days (default to 30 if not specified)
+- name: The medicine/product name with strength (e.g., "Paracetamol 500mg", "TELMIKAA 20 TAB", "Metformin 1000mg")
+- qty: Total quantity of tablets/capsules/units mentioned (e.g., if bill says "30 tablets" or "Qty: 30", extract 30)
+- dose: How many to take per dose (e.g., "1 tablet", "2 capsules") - default "1 tablet" if not specified
+- frequency: How often to take (e.g., "Once daily", "Twice daily", "Three times daily") - default "Once daily" if not specified
+- timing: When to take (e.g., "Before food", "After food", "Morning", "Night") - default "After food" if not specified
+- days: Duration in days - calculate from qty/dose if not specified, or default to 30
 
-Return ONLY a valid JSON array of medicines. Example format:
+IMPORTANT: Focus on extracting the medicine NAME and QTY (quantity) accurately. These are the most important fields.
+
+Return ONLY a valid JSON array. Example:
 [
-  {"name": "Paracetamol 500mg", "dose": "1 tablet", "frequency": "Twice daily", "timing": "After food", "days": 15},
-  {"name": "Omeprazole 20mg", "dose": "1 capsule", "frequency": "Once daily", "timing": "Before food", "days": 30}
+  {"name": "Paracetamol 500mg", "qty": 30, "dose": "1 tablet", "frequency": "Twice daily", "timing": "After food", "days": 15},
+  {"name": "TELMIKAA 20 TAB", "qty": 60, "dose": "1 tablet", "frequency": "Once daily", "timing": "Morning", "days": 60}
 ]
 
 If you cannot read the image or find no medicines, return an empty array: []
@@ -651,7 +655,7 @@ Do not include any explanation, only the JSON array."""
         
         # Send message with image using file_contents parameter
         user_message = UserMessage(
-            text="Extract all medicine information from this prescription image. Return only a JSON array.",
+            text="Extract all medicine information from this prescription/bill image. Focus on medicine NAME and QTY (quantity). Return only a JSON array.",
             file_contents=[image_content]
         )
         
@@ -676,6 +680,7 @@ Do not include any explanation, only the JSON array."""
                 for med in parsed:
                     medicines.append(ExtractedMedicine(
                         name=med.get("name", "Unknown Medicine"),
+                        qty=int(med.get("qty", 0)),
                         dose=med.get("dose", "1 tablet"),
                         frequency=med.get("frequency", "Once daily"),
                         timing=med.get("timing", "After food"),
