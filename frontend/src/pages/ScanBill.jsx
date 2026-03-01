@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ScanLine, Upload, CheckCircle, ArrowRight, AlertTriangle, Loader2 } from "lucide-react";
+import { ScanLine, Upload, CheckCircle, ArrowRight, AlertTriangle, Loader2, Package } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { Badge } from "../components/ui/badge";
 import { toast } from "sonner";
 import api from "../lib/api";
 
@@ -67,7 +68,16 @@ export default function ScanBill() {
 
   const handleTransferToForm = () => {
     // Store extracted medicines in sessionStorage to transfer to AddPatient form
-    sessionStorage.setItem("extractedMedicines", JSON.stringify(extractedMeds));
+    // Convert qty to days if days not properly set
+    const medsForForm = extractedMeds.map(med => ({
+      name: med.name,
+      dose: med.dose,
+      frequency: med.frequency,
+      timing: med.timing,
+      days: med.days || 30,
+      qty: med.qty || 0
+    }));
+    sessionStorage.setItem("extractedMedicines", JSON.stringify(medsForForm));
     toast.success("Medicines transferred to form!");
     navigate("/add-patient");
   };
@@ -83,7 +93,7 @@ export default function ScanBill() {
             </h2>
           </div>
           <p className="text-slate-500 mb-8">
-            Upload a prescription photo to automatically extract medicine details using AI
+            Upload a prescription or bill image to automatically extract medicine name and quantity
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -114,10 +124,10 @@ export default function ScanBill() {
                   <>
                     <Upload className="w-12 h-12 text-slate-400 mb-3" />
                     <p className="font-semibold text-slate-700">
-                      Upload Prescription Image
+                      Upload Prescription / Bill Image
                     </p>
                     <p className="text-sm text-slate-400">
-                      Take a photo of the bill or prescription
+                      Take a photo of the prescription or pharmacy bill
                     </p>
                   </>
                 )}
@@ -149,7 +159,7 @@ export default function ScanBill() {
                   <div className="py-8 text-center">
                     <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
                     <p className="text-slate-600 font-medium">AI is reading your prescription...</p>
-                    <p className="text-sm text-slate-400 mt-1">This may take a few seconds</p>
+                    <p className="text-sm text-slate-400 mt-1">Extracting medicine names and quantities</p>
                   </div>
                 ) : ocrError ? (
                   <div className="py-6 text-center">
@@ -177,8 +187,16 @@ export default function ScanBill() {
                           data-testid={`extracted-med-${index}`}
                         >
                           <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
-                          <div>
-                            <p className="font-semibold text-slate-800">{med.name}</p>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold text-slate-800">{med.name}</p>
+                              {med.qty > 0 && (
+                                <Badge className="bg-blue-100 text-blue-700 border-blue-200">
+                                  <Package className="w-3 h-3 mr-1" />
+                                  Qty: {med.qty}
+                                </Badge>
+                              )}
+                            </div>
                             <p className="text-sm text-slate-500">
                               {med.dose} · {med.frequency} · {med.timing} · {med.days} days
                             </p>
@@ -208,7 +226,7 @@ export default function ScanBill() {
                   <div>
                     <p className="text-sm text-blue-800 font-semibold">AI-Powered OCR</p>
                     <p className="text-sm text-blue-700">
-                      Uses GPT Vision to read and extract medicine details from prescription images. Works best with clear, well-lit photos.
+                      Extracts <strong>Medicine Name</strong> and <strong>Quantity</strong> from prescription/bill images. Works best with clear, well-lit photos.
                     </p>
                   </div>
                 </div>
