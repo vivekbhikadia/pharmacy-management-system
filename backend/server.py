@@ -81,6 +81,7 @@ class PatientUpdate(BaseModel):
     reminder_time: Optional[str] = None
     reminder_paused: Optional[bool] = None
     medicines: Optional[List[Medicine]] = None
+    attachments: Optional[List[Attachment]] = None  # New field
 
 class ReminderHistoryCreate(BaseModel):
     patient_id: str
