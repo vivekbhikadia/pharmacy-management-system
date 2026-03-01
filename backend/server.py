@@ -649,10 +649,10 @@ Do not include any explanation, only the JSON array."""
         
         image_content = ImageContent(image_base64=image_data)
         
-        # Send message with image
+        # Send message with image using file_contents parameter
         user_message = UserMessage(
             text="Extract all medicine information from this prescription image. Return only a JSON array.",
-            image_contents=[image_content]
+            file_contents=[image_content]
         )
         
         response = await chat.send_message(user_message)
