@@ -249,6 +249,85 @@ async def update_settings(settings_data: SettingsModel):
     )
     return settings_data
 
+# ---------- BACKUP & RESTORE ----------
+class BackupData(BaseModel):
+    patients: List[dict] = []
+    stock: List[dict] = []
+    history: List[dict] = []
+    settings: dict = {}
+    backup_date: str = ""
+    version: str = "1.0"
+
+@api_router.get("/backup")
+async def create_backup():
+    """Create a backup of all data (patients, stock, history, settings)"""
+    try:
+        # Fetch all data from collections
+        patients = await db.patients.find({}, {"_id": 0}).to_list(10000)
+        stock = await db.stock.find({}, {"_id": 0}).to_list(50000)
+        history = await db.reminder_history.find({}, {"_id": 0}).to_list(10000)
+        settings_doc = await db.settings.find_one({"type": "app_settings"}, {"_id": 0})
+        
+        backup = BackupData(
+            patients=patients,
+            stock=stock,
+            history=history,
+            settings=settings_doc or {},
+            backup_date=datetime.now(timezone.utc).isoformat(),
+            version="1.0"
+        )
+        
+        return backup.model_dump()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Backup failed: {str(e)}")
+
+@api_router.post("/restore")
+async def restore_backup(backup_data: BackupData):
+    """Restore data from a backup file"""
+    try:
+        restored_counts = {
+            "patients": 0,
+            "stock": 0,
+            "history": 0,
+            "settings": False
+        }
+        
+        # Restore patients
+        if backup_data.patients:
+            await db.patients.delete_many({})
+            await db.patients.insert_many(backup_data.patients)
+            restored_counts["patients"] = len(backup_data.patients)
+        
+        # Restore stock
+        if backup_data.stock:
+            await db.stock.delete_many({})
+            await db.stock.insert_many(backup_data.stock)
+            restored_counts["stock"] = len(backup_data.stock)
+        
+        # Restore history
+        if backup_data.history:
+            await db.reminder_history.delete_many({})
+            await db.reminder_history.insert_many(backup_data.history)
+            restored_counts["history"] = len(backup_data.history)
+        
+        # Restore settings
+        if backup_data.settings and len(backup_data.settings) > 0:
+            backup_data.settings["type"] = "app_settings"
+            await db.settings.update_one(
+                {"type": "app_settings"},
+                {"$set": backup_data.settings},
+                upsert=True
+            )
+            restored_counts["settings"] = True
+        
+        return {
+            "message": "Backup restored successfully",
+            "restored": restored_counts,
+            "backup_date": backup_data.backup_date
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Restore failed: {str(e)}")
+
 # ---------- DECREMENT MEDICINE DAYS ----------
 @api_router.post("/patients/{patient_id}/decrement-days")
 async def decrement_medicine_days(patient_id: str):
