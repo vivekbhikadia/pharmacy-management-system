@@ -42,6 +42,15 @@ class Medicine(BaseModel):
     days: int
     timing: str
 
+class Attachment(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    filename: str
+    file_type: str  # pdf, image, etc.
+    file_size: int = 0
+    uploaded_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    # Store base64 data for small files, or file path for larger ones
+    data: Optional[str] = None
+
 class PatientBase(BaseModel):
     name: str
     phone: str
@@ -52,6 +61,7 @@ class PatientBase(BaseModel):
     reminder_time: str = "08:00"
     reminder_paused: bool = False
     medicines: List[Medicine] = []
+    attachments: List[Attachment] = []  # New field for file attachments
 
 class PatientCreate(PatientBase):
     pass
