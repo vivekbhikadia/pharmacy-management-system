@@ -367,6 +367,15 @@ export default function AllPatients() {
         onOpenChange={setShowWAModal}
         patient={selectedPatient}
         onConfirm={handleConfirmSendWA}
+        onPatientUpdate={() => {
+          fetchData();
+          // Re-fetch the selected patient to get updated attachments
+          if (selectedPatient) {
+            api.get(`/patients/${selectedPatient.id}`).then(res => {
+              setSelectedPatient(res.data);
+            });
+          }
+        }}
       />
 
       {/* Delete Confirmation Dialog */}
