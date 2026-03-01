@@ -593,6 +593,112 @@ async def get_order_list():
     
     return order_list
 
+# ---------- OCR / PRESCRIPTION SCANNING ----------
+class OCRRequest(BaseModel):
+    image_base64: str  # Base64 encoded image
+
+class ExtractedMedicine(BaseModel):
+    name: str
+    dose: str = "1 tablet"
+    frequency: str = "Once daily"
+    timing: str = "After food"
+    days: int = 30
+
+class OCRResponse(BaseModel):
+    success: bool
+    medicines: List[ExtractedMedicine] = []
+    raw_text: str = ""
+    error: str = ""
+
+@api_router.post("/ocr/scan", response_model=OCRResponse)
+async def scan_prescription(request: OCRRequest):
+    """Scan prescription image using GPT Vision and extract medicine details"""
+    try:
+        api_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not api_key:
+            raise HTTPException(status_code=500, detail="OCR service not configured")
+        
+        # Initialize GPT Vision chat
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=f"ocr-{uuid.uuid4()}",
+            system_message="""You are a medical prescription OCR assistant. Your task is to extract medicine information from prescription images.
+
+For each medicine found, extract:
+- name: The medicine name (include strength/dosage in the name, e.g., "Paracetamol 500mg")
+- dose: How many tablets/capsules per dose (e.g., "1 tablet", "2 capsules")
+- frequency: How often (e.g., "Once daily", "Twice daily", "Three times daily")
+- timing: When to take (e.g., "Before food", "After food", "With food", "Morning", "Night")
+- days: Duration in days (default to 30 if not specified)
+
+Return ONLY a valid JSON array of medicines. Example format:
+[
+  {"name": "Paracetamol 500mg", "dose": "1 tablet", "frequency": "Twice daily", "timing": "After food", "days": 15},
+  {"name": "Omeprazole 20mg", "dose": "1 capsule", "frequency": "Once daily", "timing": "Before food", "days": 30}
+]
+
+If you cannot read the image or find no medicines, return an empty array: []
+Do not include any explanation, only the JSON array."""
+        ).with_model("openai", "gpt-4o")
+        
+        # Create image content from base64
+        # Remove data URL prefix if present
+        image_data = request.image_base64
+        if "," in image_data:
+            image_data = image_data.split(",")[1]
+        
+        image_content = ImageContent(image_base64=image_data)
+        
+        # Send message with image
+        user_message = UserMessage(
+            text="Extract all medicine information from this prescription image. Return only a JSON array.",
+            image_contents=[image_content]
+        )
+        
+        response = await chat.send_message(user_message)
+        
+        # Parse the response
+        raw_text = response.strip()
+        
+        # Try to extract JSON from response
+        medicines = []
+        try:
+            # Handle response that might have markdown code blocks
+            json_text = raw_text
+            if "```json" in json_text:
+                json_text = json_text.split("```json")[1].split("```")[0]
+            elif "```" in json_text:
+                json_text = json_text.split("```")[1].split("```")[0]
+            
+            parsed = json.loads(json_text.strip())
+            
+            if isinstance(parsed, list):
+                for med in parsed:
+                    medicines.append(ExtractedMedicine(
+                        name=med.get("name", "Unknown Medicine"),
+                        dose=med.get("dose", "1 tablet"),
+                        frequency=med.get("frequency", "Once daily"),
+                        timing=med.get("timing", "After food"),
+                        days=int(med.get("days", 30))
+                    ))
+        except json.JSONDecodeError:
+            logger.warning(f"Failed to parse OCR response as JSON: {raw_text[:200]}")
+        
+        return OCRResponse(
+            success=True,
+            medicines=medicines,
+            raw_text=raw_text
+        )
+        
+    except Exception as e:
+        logger.error(f"OCR scan error: {str(e)}")
+        return OCRResponse(
+            success=False,
+            medicines=[],
+            raw_text="",
+            error=str(e)
+        )
+
 # Include the router
 app.include_router(api_router)
 
