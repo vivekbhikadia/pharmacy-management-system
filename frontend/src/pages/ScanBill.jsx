@@ -1,44 +1,68 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ScanLine, Upload, CheckCircle, ArrowRight, AlertTriangle } from "lucide-react";
+import { ScanLine, Upload, CheckCircle, ArrowRight, AlertTriangle, Loader2 } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
-
-// Mock extracted medicines from OCR
-const mockExtractedMedicines = [
-  { name: "Metformin 1000mg", dose: "1 tablet", frequency: "Twice daily", timing: "After food", days: 30 },
-  { name: "Glimepiride 2mg", dose: "1 tablet", frequency: "Once daily", timing: "Before food", days: 30 },
-  { name: "Losartan 50mg", dose: "1 tablet", frequency: "Once daily", timing: "With food", days: 30 },
-];
+import api from "../lib/api";
 
 export default function ScanBill() {
   const navigate = useNavigate();
   const [uploadedImage, setUploadedImage] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [extractedMeds, setExtractedMeds] = useState([]);
+  const [ocrError, setOcrError] = useState("");
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setUploadedImage(event.target.result);
-        setExtractedMeds([]);
-        
-        // Simulate OCR scanning
-        setScanning(true);
-        toast.loading("Scanning prescription...");
-        
-        setTimeout(() => {
-          setScanning(false);
-          toast.dismiss();
-          setExtractedMeds(mockExtractedMedicines);
-          toast.success("Prescription scanned! Medicines extracted.");
-        }, 1500);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file");
+      return;
     }
+
+    // Read file as base64
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const base64Image = event.target.result;
+      setUploadedImage(base64Image);
+      setExtractedMeds([]);
+      setOcrError("");
+
+      // Call OCR API
+      setScanning(true);
+      toast.loading("Scanning prescription with AI...");
+
+      try {
+        const response = await api.post("/ocr/scan", {
+          image_base64: base64Image
+        });
+
+        toast.dismiss();
+
+        if (response.data.success && response.data.medicines.length > 0) {
+          setExtractedMeds(response.data.medicines);
+          toast.success(`Found ${response.data.medicines.length} medicines!`);
+        } else if (response.data.error) {
+          setOcrError(response.data.error);
+          toast.error("OCR failed: " + response.data.error);
+        } else {
+          setOcrError("No medicines found in the image. Please try a clearer image.");
+          toast.warning("No medicines detected in the image");
+        }
+      } catch (error) {
+        toast.dismiss();
+        console.error("OCR error:", error);
+        const errorMsg = error.response?.data?.detail || "Failed to scan prescription";
+        setOcrError(errorMsg);
+        toast.error(errorMsg);
+      } finally {
+        setScanning(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleTransferToForm = () => {
@@ -55,11 +79,11 @@ export default function ScanBill() {
           <div className="flex items-center gap-3 mb-2">
             <ScanLine className="w-6 h-6 text-emerald-600" />
             <h2 className="text-xl font-bold text-slate-900 font-heading">
-              Bill Scanner / OMR Upload
+              Prescription Scanner (AI-Powered OCR)
             </h2>
           </div>
           <p className="text-slate-500 mb-8">
-            Upload a prescription photo or bill copy to auto-extract medicine details
+            Upload a prescription photo to automatically extract medicine details using AI
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -78,6 +102,7 @@ export default function ScanBill() {
                   className="hidden"
                   accept="image/*"
                   onChange={handleFileUpload}
+                  disabled={scanning}
                 />
                 {uploadedImage ? (
                   <img
@@ -98,7 +123,7 @@ export default function ScanBill() {
                 )}
               </label>
 
-              {uploadedImage && (
+              {uploadedImage && !scanning && (
                 <label className="mt-3 block">
                   <input
                     type="file"
@@ -122,8 +147,16 @@ export default function ScanBill() {
 
                 {scanning ? (
                   <div className="py-8 text-center">
-                    <div className="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                    <p className="text-slate-500">Scanning prescription...</p>
+                    <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
+                    <p className="text-slate-600 font-medium">AI is reading your prescription...</p>
+                    <p className="text-sm text-slate-400 mt-1">This may take a few seconds</p>
+                  </div>
+                ) : ocrError ? (
+                  <div className="py-6 text-center">
+                    <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-2" />
+                    <p className="text-amber-700 font-medium">Could not extract medicines</p>
+                    <p className="text-sm text-slate-500 mt-1">{ocrError}</p>
+                    <p className="text-sm text-slate-400 mt-2">Try uploading a clearer image</p>
                   </div>
                 ) : extractedMeds.length === 0 ? (
                   <div className="py-8 text-center text-slate-400">
@@ -133,9 +166,10 @@ export default function ScanBill() {
                 ) : (
                   <>
                     <p className="text-sm text-emerald-600 font-semibold mb-3">
-                      ✅ Extracted {extractedMeds.length} medicines
+                      <CheckCircle className="w-4 h-4 inline mr-1" />
+                      Extracted {extractedMeds.length} medicines
                     </p>
-                    <div className="space-y-2">
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
                       {extractedMeds.map((med, index) => (
                         <div
                           key={index}
@@ -167,14 +201,14 @@ export default function ScanBill() {
                 </Button>
               )}
 
-              {/* Note */}
-              <div className="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+              {/* Info Note */}
+              <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <ScanLine className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                   <div>
-                    <p className="text-sm text-amber-800 font-semibold">Note:</p>
-                    <p className="text-sm text-amber-700">
-                      OCR/OMR scanning is simulated. In production, integrate with Google Vision API or Tesseract.js for real text extraction.
+                    <p className="text-sm text-blue-800 font-semibold">AI-Powered OCR</p>
+                    <p className="text-sm text-blue-700">
+                      Uses GPT Vision to read and extract medicine details from prescription images. Works best with clear, well-lit photos.
                     </p>
                   </div>
                 </div>
