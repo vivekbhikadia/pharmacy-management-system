@@ -197,6 +197,106 @@ async def delete_patient(patient_id: str):
         raise HTTPException(status_code=404, detail="Patient not found")
     return {"message": "Patient deleted successfully"}
 
+# ---------- PATIENT ATTACHMENTS ----------
+@api_router.post("/patients/{patient_id}/attachments")
+async def upload_patient_attachment(patient_id: str, file: UploadFile = File(...)):
+    """Upload a file attachment for a patient (PDF, images, etc.)"""
+    # Check patient exists
+    patient = await db.patients.find_one({"id": patient_id}, {"_id": 0})
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    
+    # Validate file type
+    allowed_types = ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 
+                     'video/mp4', 'video/quicktime', 'audio/mpeg', 'audio/wav']
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail=f"File type not allowed. Allowed: PDF, Images, Videos, Audio")
+    
+    # Read file content
+    content = await file.read()
+    file_size = len(content)
+    
+    # Max file size 10MB
+    if file_size > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Maximum size is 10MB")
+    
+    # Convert to base64 for storage
+    file_base64 = base64.b64encode(content).decode('utf-8')
+    
+    # Determine file type category
+    if 'pdf' in file.content_type:
+        file_type = 'pdf'
+    elif 'image' in file.content_type:
+        file_type = 'image'
+    elif 'video' in file.content_type:
+        file_type = 'video'
+    elif 'audio' in file.content_type:
+        file_type = 'audio'
+    else:
+        file_type = 'other'
+    
+    # Create attachment record
+    attachment = Attachment(
+        filename=file.filename,
+        file_type=file_type,
+        file_size=file_size,
+        data=file_base64
+    )
+    
+    # Add to patient's attachments
+    attachments = patient.get("attachments", [])
+    attachments.append(attachment.model_dump())
+    
+    await db.patients.update_one(
+        {"id": patient_id},
+        {"$set": {"attachments": attachments}}
+    )
+    
+    return {
+        "message": "File uploaded successfully",
+        "attachment": {
+            "id": attachment.id,
+            "filename": attachment.filename,
+            "file_type": attachment.file_type,
+            "file_size": attachment.file_size
+        }
+    }
+
+@api_router.get("/patients/{patient_id}/attachments/{attachment_id}")
+async def get_patient_attachment(patient_id: str, attachment_id: str):
+    """Get a specific attachment for download"""
+    patient = await db.patients.find_one({"id": patient_id}, {"_id": 0})
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    
+    attachments = patient.get("attachments", [])
+    attachment = next((a for a in attachments if a.get("id") == attachment_id), None)
+    
+    if not attachment:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    
+    return attachment
+
+@api_router.delete("/patients/{patient_id}/attachments/{attachment_id}")
+async def delete_patient_attachment(patient_id: str, attachment_id: str):
+    """Delete an attachment from a patient"""
+    patient = await db.patients.find_one({"id": patient_id}, {"_id": 0})
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    
+    attachments = patient.get("attachments", [])
+    new_attachments = [a for a in attachments if a.get("id") != attachment_id]
+    
+    if len(new_attachments) == len(attachments):
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    
+    await db.patients.update_one(
+        {"id": patient_id},
+        {"$set": {"attachments": new_attachments}}
+    )
+    
+    return {"message": "Attachment deleted successfully"}
+
 # ---------- DASHBOARD STATS ----------
 @api_router.get("/stats", response_model=DashboardStats)
 async def get_dashboard_stats():
